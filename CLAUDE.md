@@ -1,0 +1,37 @@
+# Dish Pit
+
+First-person dishwasher simulator in **Godot 4.7, GDScript**. The owner worked as a real dishwasher;
+the game is built from his experience and a video of his old job. Tone: realistic workflow, funny.
+The owner is not a programmer — explain changes in plain language and keep code readable, with tuning
+numbers as named constants near the top of each file.
+
+## Files
+- `main.tscn` – the level (kitchen, dish table, machine, makeline, grill, alley). Built from CSG shapes.
+- `main.gd` – the shift: Sarah/Joel/Chef routines (coroutines with `await`), rack → machine → clean counter
+  queue, makeline, stress, smoke breaks, breakage, food cleanup, HUD, Sarah's forced conversations.
+- `player.gd` – first-person controller, carrying (stack of clean plates), racking, spraying, smoking.
+- `npc.gd` – coworkers: blocky look options, walking along waypoints, speech bubbles, carrying, smoking.
+- `rack.gd` – peg rack, 2 rows x 6 slots, plates stand up leaning back.
+- `plate.gd` – dish types (dinner, bread, pan), food chunks with toughness, sauce (grime).
+- `food.gd` – food kinds and loose food physics.
+- `sfx.gd` – autoload `Sfx`. Plays files from `sounds/` by name (see `sounds/README.txt`), with variants
+  (`name_1`, `name_2`...). The owner makes the sounds himself; only wire up new sound names and document them.
+
+## Game rules the owner has asked for (keep these)
+- Stress only goes DOWN on a smoke break (blue crate by the dumpster). Everything else only raises it.
+- Plates that hit the floor break; Chef yells.
+- Sarah (server, says "omg") forces a conversation every 4th drop-off; player replies cycle
+  "Uh-huh / Okay / Right / That bitch / She said that?".
+- Joel (line cook, says "sup homie"): black flatbill, red hair, mustache, tattoos, black tee, jeans,
+  green apron. Brings pans; smoke break every 5th pan run.
+- Rack sits on bars over the sink at counter height and slides straight into the machine.
+  Room for 1 rack on the sink, 1 in the machine, 3 on the clean counter.
+
+## Testing
+No display in cloud sessions, so test headless. Download Godot from GitHub releases
+(`Godot_v4.7.x-stable_linux.x86_64.zip`), then:
+- `godot --headless --path . --import` (catches script errors)
+- write a throwaway `extends SceneTree` script that loads `main.tscn`, drives the player
+  (`player._interact()`, `player.test_spray = true`, aim by setting rotation) and prints results;
+  run with `godot --headless --path . --script res://_test.gd`. Delete test scripts before committing.
+- Don't commit the `.godot/` folder.

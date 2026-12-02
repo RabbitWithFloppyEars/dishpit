@@ -1,0 +1,437 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" path="res://player.gd" id="2_player"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.1, 0.09, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.75, 0.62, 1)
+ambient_light_energy = 0.3
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.68, 0.66, 0.62, 1)
+metallic = 0.5
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="tile"]
+albedo_color = Color(0.86, 0.82, 0.74, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="floor"]
+albedo_color = Color(0.42, 0.18, 0.14, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="ceiling"]
+albedo_color = Color(0.85, 0.83, 0.8, 1)
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.08, 0.08, 0.09, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="door"]
+albedo_color = Color(0.6, 0.6, 0.58, 1)
+metallic = 0.6
+roughness = 0.25
+
+[sub_resource type="StandardMaterial3D" id="asphalt"]
+albedo_color = Color(0.16, 0.16, 0.17, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="brick"]
+albedo_color = Color(0.45, 0.22, 0.17, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="dumpster"]
+albedo_color = Color(0.13, 0.33, 0.2, 1)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="crate"]
+albedo_color = Color(0.12, 0.3, 0.7, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="flattop"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+metallic = 0.7
+roughness = 0.35
+
+[sub_resource type="BoxShape3D" id="block"]
+size = Vector3(0.2, 2.2, 1.2)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="LightSink" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -1.0)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.1
+shadow_enabled = true
+omni_range = 5.0
+
+[node name="LightMachine" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.6, -1.0)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 0.8
+omni_range = 4.0
+
+[node name="LightRoom" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.6, 1.6)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 0.6
+omni_range = 6.0
+
+[node name="Level" type="Node3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 1)
+use_collision = true
+size = Vector3(8, 0.2, 6.2)
+material = SubResource("floor")
+
+[node name="Ceiling" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 1)
+size = Vector3(8, 0.2, 6.2)
+material = SubResource("ceiling")
+
+[node name="WallBack" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -2.1)
+use_collision = true
+size = Vector3(8, 3, 0.2)
+material = SubResource("tile")
+
+[node name="WallFront" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 4.1)
+use_collision = true
+size = Vector3(8, 3, 0.2)
+material = SubResource("tile")
+
+[node name="WallLeftA" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 1.5, -0.6)
+use_collision = true
+size = Vector3(0.2, 3, 3.2)
+material = SubResource("tile")
+
+[node name="WallLeftB" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 1.5, 3.2)
+use_collision = true
+size = Vector3(0.2, 3, 2.0)
+material = SubResource("tile")
+
+[node name="WallLeftTop" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 2.6, 1.6)
+size = Vector3(0.2, 0.8, 1.2)
+material = SubResource("tile")
+
+[node name="DiningBlock" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 1.1, 1.6)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/DiningBlock"]
+shape = SubResource("block")
+
+[node name="WallRightA" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 1.5, -1.4)
+use_collision = true
+size = Vector3(0.2, 3, 3.6)
+material = SubResource("tile")
+
+[node name="WallRightB" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 1.5, 3.4)
+use_collision = true
+size = Vector3(0.2, 3, 3.6)
+material = SubResource("tile")
+
+[node name="WallRightTop" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 2.6, 1.0)
+size = Vector3(0.2, 0.8, 1.2)
+material = SubResource("tile")
+
+[node name="Counter" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -1.65)
+use_collision = true
+size = Vector3(4.6, 0.9, 0.7)
+material = SubResource("steel")
+
+[node name="SinkHole" type="CSGBox3D" parent="Level/Counter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, 0)
+operation = 2
+size = Vector3(0.9, 0.4, 0.56)
+material = SubResource("steel")
+
+[node name="Drain" type="CSGCylinder3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, -1.65)
+radius = 0.05
+height = 0.006
+material = SubResource("dark")
+
+[node name="Backsplash" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -1.98)
+size = Vector3(4.6, 0.4, 0.04)
+material = SubResource("steel")
+
+[node name="SprayerPole" type="CSGCylinder3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.5, -1.93)
+radius = 0.02
+height = 1.2
+material = SubResource("steel")
+
+[node name="SprayerArm" type="CSGCylinder3D" parent="Level"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.05, 2.08, -1.93)
+radius = 0.015
+height = 0.5
+material = SubResource("steel")
+
+[node name="FaucetL" type="CSGCylinder3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 1.0, -1.93)
+radius = 0.015
+height = 0.2
+material = SubResource("steel")
+
+[node name="Machine" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 1.3, -1.65)
+size = Vector3(0.8, 0.8, 0.72)
+material = SubResource("steel")
+
+[node name="Tunnel" type="CSGBox3D" parent="Level/Machine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
+operation = 2
+size = Vector3(0.9, 0.46, 0.6)
+material = SubResource("dark")
+
+[node name="DoorIn" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.935, 1.46, -1.65)
+size = Vector3(0.02, 0.46, 0.62)
+material = SubResource("door")
+
+[node name="DoorOut" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.765, 1.46, -1.65)
+size = Vector3(0.02, 0.46, 0.62)
+material = SubResource("door")
+
+[node name="CleanCounter" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 0.45, -1.65)
+use_collision = true
+size = Vector3(1.6, 0.9, 0.7)
+material = SubResource("steel")
+
+[node name="CleanBacksplash" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 1.1, -1.98)
+size = Vector3(1.6, 0.4, 0.04)
+material = SubResource("steel")
+
+[node name="SinkBars" type="Node3D" parent="Level"]
+
+[node name="Bar0" type="CSGCylinder3D" parent="Level/SinkBars"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.893, -1.89)
+use_collision = true
+radius = 0.008
+height = 0.9
+material = SubResource("steel")
+
+[node name="Bar1" type="CSGCylinder3D" parent="Level/SinkBars"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.893, -1.79)
+use_collision = true
+radius = 0.008
+height = 0.9
+material = SubResource("steel")
+
+[node name="Bar2" type="CSGCylinder3D" parent="Level/SinkBars"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.893, -1.69)
+use_collision = true
+radius = 0.008
+height = 0.9
+material = SubResource("steel")
+
+[node name="Bar3" type="CSGCylinder3D" parent="Level/SinkBars"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.893, -1.61)
+use_collision = true
+radius = 0.008
+height = 0.9
+material = SubResource("steel")
+
+[node name="Bar4" type="CSGCylinder3D" parent="Level/SinkBars"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.893, -1.51)
+use_collision = true
+radius = 0.008
+height = 0.9
+material = SubResource("steel")
+
+[node name="Bar5" type="CSGCylinder3D" parent="Level/SinkBars"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.893, -1.41)
+use_collision = true
+radius = 0.008
+height = 0.9
+material = SubResource("steel")
+
+[node name="TrapBasket" type="CSGCylinder3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, -1.65)
+radius = 0.11
+height = 0.08
+sides = 16
+material = SubResource("dark")
+
+[node name="TrapHollow" type="CSGCylinder3D" parent="Level/TrapBasket"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+operation = 2
+radius = 0.095
+height = 0.08
+sides = 16
+material = SubResource("dark")
+
+[node name="SignDirty" type="Label3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 1.55, -1.95)
+pixel_size = 0.004
+modulate = Color(0.85, 0.25, 0.15, 1)
+outline_size = 8
+text = "DIRTY"
+font_size = 64
+
+[node name="SignMachine" type="Label3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 1.85, -1.6)
+pixel_size = 0.003
+modulate = Color(0.95, 0.75, 0.3, 1)
+outline_size = 8
+text = "MACHINE"
+font_size = 64
+
+[node name="SignClean" type="Label3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 1.5, -1.95)
+pixel_size = 0.003
+modulate = Color(0.2, 0.7, 0.4, 1)
+outline_size = 8
+text = "CLEAN RACKS"
+font_size = 64
+
+[node name="Makeline" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0.45, 3.65)
+use_collision = true
+size = Vector3(2.6, 0.9, 0.7)
+material = SubResource("steel")
+metadata/makeline = true
+
+[node name="HeatLampShelf" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 1.75, 3.8)
+size = Vector3(2.6, 0.06, 0.4)
+material = SubResource("steel")
+
+[node name="HeatLamp" type="OmniLight3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 1.6, 3.7)
+light_color = Color(1, 0.55, 0.25, 1)
+light_energy = 0.8
+omni_range = 1.6
+
+[node name="Grill" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.45, 3.6)
+use_collision = true
+size = Vector3(3.0, 0.9, 0.8)
+material = SubResource("steel")
+
+[node name="Flattop" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.92, 3.6)
+size = Vector3(1.2, 0.04, 0.6)
+material = SubResource("flattop")
+
+[node name="Hood" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.5, 3.65)
+size = Vector3(3.0, 0.5, 0.9)
+material = SubResource("steel")
+
+[node name="LightLine" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 2.6, 2.8)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 0.9
+omni_range = 5.0
+
+[node name="Alley" type="Node3D" parent="."]
+
+[node name="Ground" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, -0.1, 1)
+use_collision = true
+size = Vector3(7.0, 0.2, 8.4)
+material = SubResource("asphalt")
+
+[node name="FenceBack" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, 1.5, -3.3)
+use_collision = true
+size = Vector3(7.0, 3, 0.2)
+material = SubResource("brick")
+
+[node name="FenceFront" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, 1.5, 5.3)
+use_collision = true
+size = Vector3(7.0, 3, 0.2)
+material = SubResource("brick")
+
+[node name="FenceEnd" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.3, 1.5, 1)
+use_collision = true
+size = Vector3(0.2, 3, 8.4)
+material = SubResource("brick")
+
+[node name="Dumpster" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.6, -2.55)
+use_collision = true
+size = Vector3(1.8, 1.2, 1.0)
+material = SubResource("dumpster")
+
+[node name="DumpsterLid" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 0.995, -0.1, 0, 0.1, 0.995, 8.8, 1.25, -2.55)
+size = Vector3(1.86, 0.06, 1.06)
+material = SubResource("flattop")
+
+[node name="Crate" type="CSGBox3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0.17, -2.6)
+use_collision = true
+size = Vector3(0.42, 0.34, 0.42)
+material = SubResource("crate")
+metadata/smoke = true
+
+[node name="AlleyLamp" type="OmniLight3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 2.5, 1.0)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 1.6
+shadow_enabled = true
+omni_range = 7.0
+
+[node name="SignBackDoor" type="Label3D" parent="Level"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.98, 2.4, 1.0)
+pixel_size = 0.003
+modulate = Color(0.9, 0.9, 0.9, 1)
+outline_size = 8
+text = "BACK DOOR"
+font_size = 64
+
+[node name="SignDining" type="Label3D" parent="Level"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.98, 2.4, 1.6)
+pixel_size = 0.003
+modulate = Color(0.9, 0.9, 0.9, 1)
+outline_size = 8
+text = "DINING ROOM"
+font_size = 64
+
+[node name="SignMakeline" type="Label3D" parent="Level"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.0, 2.1, 3.98)
+pixel_size = 0.003
+modulate = Color(0.95, 0.75, 0.3, 1)
+outline_size = 8
+text = "MAKELINE - clean plates here"
+font_size = 64
+
+[node name="SignSmoke" type="Label3D" parent="Alley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 1.6, -3.18)
+pixel_size = 0.003
+modulate = Color(0.95, 0.95, 0.9, 1)
+outline_size = 8
+text = "smoke spot"
+font_size = 64
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.05, -0.6)
+script = ExtResource("2_player")

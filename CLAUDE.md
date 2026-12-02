@@ -24,6 +24,8 @@ numbers as named constants near the top of each file.
   "Uh-huh / Okay / Right / That bitch / She said that?".
 - Joel (line cook, says "sup homie"): black flatbill, red hair, mustache, tattoos, black tee, jeans,
   green apron. Brings pans; smoke break every 5th pan run.
+- Dirty plates stack on the DIRTY counter by kind (white on white, green on green, pans on pans),
+  up to `STACK_MAX` high. Grabbing a stack takes the top plate.
 - Rack sits on bars over the sink at counter height and slides straight into the machine.
   Room for 1 rack on the sink, 1 in the machine, 3 on the clean counter.
 

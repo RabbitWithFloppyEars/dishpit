@@ -344,7 +344,7 @@ func _interact() -> void:
 	elif aimed_rack:
 		main.push_rack(aimed_rack)
 	elif thing is Plate and thing.state in ["spot", "loose"]:
-		_pick(thing)
+		_pick(main.top_plate(thing))   # grabbing a stack takes the top plate
 
 
 func _pick(p: Plate) -> void:
@@ -501,6 +501,6 @@ func _update_hint() -> void:
 		else:
 			main.set_hint("Hold click: spray  ·  E: push rack into the machine (%d plates, %d still dirty)" % [n, rack.dirty_count()])
 	elif thing is Plate and thing.state in ["spot", "loose"]:
-		main.set_hint("E: pick up  ·  " + thing.meal_name)
+		main.set_hint("E: pick up  ·  " + main.top_plate(thing).meal_name)
 	else:
 		main.set_hint("")

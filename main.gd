@@ -14,6 +14,8 @@ const SPOTS := [
 	Vector3(-2.05, 0.92, -1.82), Vector3(-1.75, 0.92, -1.82), Vector3(-1.45, 0.92, -1.82), Vector3(-1.15, 0.92, -1.82), Vector3(-0.85, 0.92, -1.82),
 	Vector3(-2.05, 0.92, -1.48), Vector3(-1.75, 0.92, -1.48), Vector3(-1.45, 0.92, -1.48), Vector3(-1.15, 0.92, -1.48), Vector3(-0.85, 0.92, -1.48),
 ]
+const STACK_MAX := 6              # most plates in one stack on the dirty counter
+const STACK_GAP := 0.04           # height of each plate in a stack (plate + the food on it)
 const MAKELINE_DINNER := Vector3(1.4, 0.9, 3.6)
 const MAKELINE_BREAD := Vector3(2.5, 0.9, 3.6)
 const MAKELINE_PAN := Vector3(0.95, 0.9, 3.6)
@@ -103,7 +105,7 @@ var _yap_i := 0
 var _yap_reply := false
 var _yap_count := 0
 var _crash := 0.0
-var _spot_plates: Array = []
+var _spot_plates: Array = []   # one stack (Array of plates, bottom first) per spot on the dirty counter
 var _elapsed := 0.0
 var _check_timer := 0.0
 var _chef_timer := 0.0
@@ -148,7 +150,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	randomize()
 	_setup_restart_key()
-	_spot_plates.resize(SPOTS.size())
+	for i in SPOTS.size():
+		_spot_plates.append([])
 	pile = START_DIRTY
 	_build_hud()
 	_build_machine_fx()
@@ -394,33 +397,57 @@ func _show_yap() -> void:
 
 # ---------------- Plates ----------------
 
+## Moves one waiting plate onto the dirty counter. Plates stack on top of
+## plates of the same kind (white on white, green on green, pans on pans).
+## A stack that's full, or an empty spot, starts a new stack.
 func _fill_spots() -> void:
 	if pile <= 0 and pan_pile <= 0:
 		return
+	var t := "pan" if pan_pile > 0 else ("bread" if randf() < BREAD_CHANCE else "dinner")
+	var i := _spot_for(t)
+	if i < 0:
+		return   # counter is full; the rest wait in the pile
+	var stack: Array = _spot_plates[i]
+	var plate := Plate.new()
+	plate.setup(t)
+	if t == "pan":
+		pan_pile -= 1
+	else:
+		pile -= 1
+	plate.state = "spot"
+	plate.spot_index = i
+	plate.freeze = true
+	plate.position = SPOTS[i] + Vector3.UP * STACK_GAP * stack.size()
+	plate.rotation.y = randf() * TAU
+	add_child(plate)
+	stack.append(plate)
+
+
+## Which spot a new plate of type t goes on: a same-type stack with room first,
+## otherwise an empty spot. -1 if there's nowhere to put it.
+func _spot_for(t: String) -> int:
+	var empty := -1
 	for i in SPOTS.size():
-		if _spot_plates[i] == null:
-			var plate := Plate.new()
-			if pan_pile > 0:
-				plate.setup("pan")
-				pan_pile -= 1
-				pile += 1   # (balanced by the pile -= 1 below)
-			else:
-				plate.setup("bread" if randf() < BREAD_CHANCE else "dinner")
-			plate.state = "spot"
-			plate.spot_index = i
-			plate.freeze = true
-			plate.position = SPOTS[i]
-			plate.rotation.y = randf() * TAU
-			add_child(plate)
-			_spot_plates[i] = plate
-			pile -= 1
-			return
+		var stack: Array = _spot_plates[i]
+		if stack.is_empty():
+			if empty < 0:
+				empty = i
+		elif stack.back().type == t and stack.size() < STACK_MAX:
+			return i
+	return empty
+
+
+## The plate you actually get when you grab a stack: the one on top.
+func top_plate(plate: Plate) -> Plate:
+	if plate.state != "spot" or plate.spot_index < 0:
+		return plate
+	return _spot_plates[plate.spot_index].back()
 
 
 ## The player picked a plate off the dirty counter.
 func plate_taken(plate: Plate) -> void:
 	if plate.spot_index >= 0:
-		_spot_plates[plate.spot_index] = null
+		_spot_plates[plate.spot_index].erase(plate)
 		plate.spot_index = -1
 	if plate.type == "bread" and not _butter_said and randf() < 0.5:
 		_butter_said = true
@@ -429,9 +456,8 @@ func plate_taken(plate: Plate) -> void:
 
 func dirty_waiting() -> int:
 	var n := pile + pan_pile
-	for p in _spot_plates:
-		if p != null:
-			n += 1
+	for stack in _spot_plates:
+		n += stack.size()
 	return n
 
 

@@ -22,7 +22,7 @@ THE CREW
   Chef runs the pass, wanders over to watch you, and yells. Every yell adds a little stress.
 
 THE SHIFT
-  1. Grab dirty plates from the DIRTY counter, stand them up in the rack on the sink bars.
+  1. Grab dirty plates from the DIRTY counter (they come in stacks: white, green, pans), stand them up in the rack on the sink bars.
   2. Spray the rack. Food falls through the bars into the sink trap. Butter is stubborn.
   3. Aim at the rack and press E to slide it across into the MACHINE.
   4. Washed racks get pushed out onto the clean counter, which holds 3. If it's full,

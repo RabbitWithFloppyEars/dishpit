@@ -7,8 +7,8 @@ numbers as named constants near the top of each file.
 
 ## Files
 - `main.tscn` – the level (kitchen, dish table, machine, makeline, grill, alley). Built from CSG shapes.
-- `main.gd` – the shift: Sarah/Joel/Chef routines (coroutines with `await`), rack → machine → clean counter
-  queue, makeline, stress, smoke breaks, breakage, food cleanup, HUD, Sarah's forced conversations.
+- `main.gd` – the shift: Sarah/Joel/Chef routines (coroutines with `await`), tickets/cooking/plating,
+  rack → machine → clean counter queue, makeline, stress, smoke breaks, breakage, food cleanup, HUD, Sarah's forced conversations.
 - `player.gd` – first-person controller, carrying (stack of clean plates), racking, spraying, smoking.
 - `npc.gd` – coworkers: blocky look options, walking along waypoints, speech bubbles, carrying, smoking.
 - `rack.gd` – peg rack, 2 rows x 6 slots, plates stand up leaning back.
@@ -19,11 +19,19 @@ numbers as named constants near the top of each file.
 
 ## Game rules the owner has asked for (keep these)
 - Stress only goes DOWN on a smoke break (blue crate by the dumpster). Everything else only raises it.
-- Plates that hit the floor break; Chef yells.
+- Plates that hit the floor break. Chef notices but is nice about it.
+- Chef is service-focused and NICE to the player: calls orders, quality-checks Joel's plates, cooks.
+  He does not patrol or yell at you. Machine/rack feedback uses `notice()` (no speaker, no stress).
+- Service: tickets need a clean pan (cook) and clean plate (plate it) from the makeline. A cook with
+  nothing to use is "stuck", asks you for dishes, and stress creeps up. Only when the dirty pile is big
+  AND a cook is stuck do Chef/Joel give you shit about smoke breaks.
+- Sarah stacks her plates at the player's end of the counter (by the sink). Joel drops pans anywhere
+  and says "Hot!". (Future idea: other servers who don't stack and use the far end.)
 - Sarah (server, says "omg") forces a conversation every 4th drop-off; player replies cycle
   "Uh-huh / Okay / Right / That bitch / She said that?".
 - Joel (line cook, says "sup homie"): black flatbill, red hair, mustache, tattoos, black tee, jeans,
-  green apron. Brings pans; smoke break every 5th pan run.
+  green apron. Cooks tickets, brings dirty pans; smoke break every 5th pan run.
+- Stress should fill slowly (owner said it was too fast). Keep rates gentle.
 - Dirty plates stack on the DIRTY counter by kind (white on white, green on green, pans on pans),
   up to `STACK_MAX` high. Grabbing a stack takes the top plate.
 - Rack sits on bars over the sink at counter height and slides straight into the machine.

@@ -23,52 +23,82 @@ const MAKELINE_PAN := Vector3(0.95, 0.9, 3.6)
 const OUTSIDE_DINING := Vector3(-5.6, 0, 1.6)
 const DINING_DOOR := Vector3(-3.7, 0, 1.6)
 const MID_KITCHEN := Vector3(-1.5, 0, 0.6)
-const DISH_DROP := Vector3(-1.45, 0, -0.9)
+const DISH_DROP := Vector3(-1.45, 0, -0.9)          # middle of the dirty counter (Joel drops pans here)
+const SARAH_DROP := Vector3(-0.95, 0, -0.9)         # Sarah's spot: your end of the counter, by the sink
+const SARAH_STACK_TARGET := Vector3(-0.7, 0.92, -1.45)   # Sarah puts plates as close to this as she can
 const JOEL_GRILL := Vector3(-1.2, 0, 2.85)
 const JOEL_MAKELINE := Vector3(1.9, 0, 2.85)
 const BACK_DOOR_IN := Vector3(3.6, 0, 1.0)
 const BACK_DOOR_OUT := Vector3(4.6, 0, 1.0)
 const ALLEY_SMOKE := Vector3(6.6, 0, -1.9)
 const CHEF_PASS := Vector3(3.3, 0, 2.5)
-const CHEF_WATCH := Vector3(0.9, 0, -0.5)
+const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 
 # --- Pacing ---
 const START_DIRTY := 6
 const SARAH_GAP_START := 22.0     # seconds between Sarah's trips at the start
 const SARAH_GAP_MIN := 10.0       # ...and how busy it gets
-const JOEL_GAP := Vector2(9, 15)  # Joel grabs a clean plate every 9-15 s
 const JOEL_SMOKE_EVERY := 5       # Joel takes a smoke break every 5th pan run
 const JOEL_SMOKE_TIME := 20.0
 const SARAH_YAP_EVERY := 4        # every 4th drop-off, Sarah traps you in a conversation
 const WASH_TIME := 4.0
-const BREAD_CHANCE := 0.4
+const BREAD_CHANCE := 0.4         # chance a plate Sarah brings back is a bread plate
+
+# --- Service. Tickets come in; Joel and Chef need a clean PAN to cook each one
+# --- and a clean PLATE to put it on. No pan or plate on the makeline = they're stuck and ask you.
+const TICKET_GAP_START := 20.0    # seconds between new tickets at the start
+const TICKET_GAP_MIN := 8.0       # ...and how busy it gets
+const COOK_TIME := Vector2(7, 12) # seconds to cook one ticket
+const BREAD_SIDE_CHANCE := 0.3    # chance a ticket also needs a bread plate
+const START_MAKELINE := {"dinner": 4, "bread": 2, "pan": 3}
+const JOEL_PAN_RUN_AT := 2        # Joel brings dirty pans back once this many have piled up at the grill
+const ASK_AGAIN := 20.0           # seconds before a stuck cook asks you again
+const CHEF_CHECK_FAIL := 0.2      # chance Chef sends Joel's plate back to get fixed
+const SLAMMED_PILE := 10          # dirty plates waiting + a cook stuck = they give you shit about smoke breaks
+const RIB_GAP := 25.0             # ...but not more often than this (seconds)
 
 # --- Stress (0-100). Hit 100 and you walk out. ---
-const STRESS_SPRAY := 1.6         # per second while spraying
-const STRESS_RACK := 1.0          # per plate racked
-const STRESS_PUSH := 3.0          # per rack pushed through
-const STRESS_PILE := 0.12         # per second, per dirty plate over 8
-const STRESS_YAP := 1.5          # per line of Sarah talking at you
-const STRESS_BREAK := 6.0         # breaking a plate
-const STRESS_SMOKE := 14.0        # per second on a smoke break
+const STRESS_SPRAY := 0.45        # per second while spraying
+const STRESS_RACK := 0.3          # per plate racked
+const STRESS_PUSH := 1.0          # per rack pushed through
+const PILE_OK := 12               # this many dirty plates waiting is just a normal night
+const STRESS_PILE := 0.04         # per second, per dirty plate over PILE_OK
+const STRESS_YAP := 0.8           # per line of Sarah talking at you
+const STRESS_BREAK := 4.0         # breaking a plate
+const STRESS_SPLASH := 1.0        # spraying yourself in the face
+const STRESS_FLOOR := 1.0         # every 4th piece of food on the floor
+const STRESS_CRUSTY := 1.0        # per plate that comes out of the machine still dirty
+const STRESS_DIRTY_UP := 2.0      # putting a dirty plate up on the makeline
+const STRESS_ASKED := 1.5         # a cook has to ask you for pans or plates
+const STRESS_STUCK := 0.25        # per second while a cook is stuck waiting on you
+const STRESS_SMOKE := 14.0        # per second on a smoke break (goes DOWN)
 const SMOKE_TIME := 7.0
 
+# Chef is busy running the line. He's nice to you; he just cares about getting food out.
 const CHEF_LINES := {
-	"start": ["Rack 'em, spray 'em, run 'em. Go.", "Makeline needs plates. Don't let it run dry."],
-	"floor": ["Is that food ON MY FLOOR?", "The floor is not a plate!", "Somebody's mopping that. It's you."],
-	"rewash": ["Those came out crusty. Back on the pile!", "The machine doesn't do miracles. Spray 'em first!"],
-	"butter": ["Who orders butter and doesn't eat it?", "That butter's load-bearing at this point."],
-	"pile": ["Plates! I need PLATES!", "Why is the dish pit ALIVE?"],
-	"face": ["Did you just spray yourself?", "Stop showering at work."],
-	"busy": ["Machine's still running, hold your horses."],
-	"landing": ["Clean counter's full! Put those plates up!", "Three clean racks sitting there. Unload!"],
-	"out": ["We're OUT of plates on the line!", "Joel's plating on a cutting board. PLATES!"],
-	"dirty_makeline": ["That's DIRTY. Not on my makeline.", "Wash it first, genius."],
-	"smoking": ["WHERE is my dishwasher?!", "Is he smoking AGAIN?"],
-	"good": ["Clean rack. Beautiful.", "...okay, nice rack."],
-	"broke": ["DID YOU JUST BREAK A PLATE?!", "That's coming out of your check!", "Plates don't grow on trees!", "Smooth. Real smooth."],
-	"patrol": ["Faster.", "Spray BETWEEN the plates.", "I'm watching you.", "Why is it wet over here?"],
-	"talk": ["Get back to work.", "Behind!", "Do I look like I'm on break?", "Hands! ...not you."],
+	"start": ["Hey! Good to have you tonight.", "Big night, buddy. Keep the plates coming and we're golden."],
+	"ordering": ["Ordering! Two burgers, one salmon!", "Ordering! Table twelve, three wings, one pasta!", "Ordering, six-top! Let's go!",
+		"Fire table four!", "Ordering! Brunch for two, eggs over!", "Ordering! One fried rice, extra egg!"],
+	"check_ok": ["Beautiful. Hands!", "Perfect. Sending it.", "Nice, Joel.", "That's the one. Hands please!"],
+	"check_fix": ["Wipe that rim, Joel.", "More sauce. Come on, man.", "Joel. Garnish.", "That's for six, not twelve. ...Fine, send it."],
+	"idle": ["Hands please!", "Where's my fries on twelve?", "Behind!", "Corner!", "Heard!", "How long on that burger?"],
+	"ask_pan": ["Hey, could I get some pans when you get a sec?", "Pans when you can, my friend. I'm stuck."],
+	"ask_dinner": ["Hey buddy, I'm out of plates! Need a few up here.", "Plates when you get a chance! Food's dying in the window."],
+	"ask_bread": ["Couple bread plates when you can?", "Need a bread plate, buddy!"],
+	"rib_smoking": ["You on another smoke break? Makeline's empty, buddy!", "Dishes first, cigarette after, buddy!", "Smoke break NOW? Look at that pile, man."],
+	"rib": ["You sneaking smoke breaks back there? Makeline's empty!", "Did you go out back again? Line's dry, buddy."],
+	"good": ["Look at that rack. You're a legend.", "Beautiful. Thank you!"],
+	"broke": ["Eh, happens. Watch your feet.", "Don't worry about it, we got more.", "You good? Okay. Grab a broom later."],
+	"dirty_makeline": ["Ah, that one's still got food on it, buddy. Run it again?"],
+	"talk": ["Hey man! Need anything?", "You're doing great. Keep 'em coming.", "Can't talk, four tickets up. Love you though.", "Hands! ...oh, not you. You're good."],
+}
+
+const JOEL_LINES := {
+	"ask_pan": ["Homie, I'm outta pans!", "Pans, homie. I got nothing to cook in."],
+	"ask_dinner": ["Yo, I need plates, homie!", "No plates up here, bro."],
+	"ask_bread": ["Need bread plates, homie."],
+	"rib_smoking": ["Yo you smokin' without me? Makeline's dry, bro.", "Homie's out back and I'm cookin' in my hand."],
+	"rib": ["You been smokin'? We got nothin' up here, bro.", "Homie, where you been? Makeline's dry."],
 }
 
 const SARAH_YAPS := [
@@ -94,7 +124,12 @@ var clean_racks: Array = [null, null, null]   # racks on the clean counter, near
 var washing := false
 var wash_left := 0.0
 var pan_pile := 0
-var makeline := {"dinner": 4, "bread": 2, "pan": 0}
+var makeline := START_MAKELINE.duplicate()
+var tickets := 0                     # orders waiting to be cooked
+var window := 0                      # Joel's plates waiting for Chef to check them
+var dirty_pans_grill := 0            # used pans piling up at the grill until Joel brings them over
+var _last_ask := {}                  # what was last asked for, and when
+var stuck := {}                      # cook name -> what they're waiting on ("pan", "dinner", "bread")
 var sarah: Npc
 var joel: Npc
 var chef_npc: Npc
@@ -109,9 +144,7 @@ var _spot_plates: Array = []   # one stack (Array of plates, bottom first) per s
 var _elapsed := 0.0
 var _check_timer := 0.0
 var _chef_timer := 0.0
-var _last_face_msg := -10.0
-var _last_smoke_msg := -30.0
-var _butter_said := false
+var _last_rib := -30.0
 var _stack_nodes := {}
 
 var _score_label: Label
@@ -158,8 +191,9 @@ func _ready() -> void:
 	_build_makeline_stacks()
 	_new_rack()
 	_spawn_coworkers()
-	chef(CHEF_LINES.start.pick_random())
+	say_to_you(chef_npc, CHEF_LINES.start.pick_random())
 	_sarah_loop()
+	_ticket_loop()
 	_joel_loop()
 	_chef_loop()
 
@@ -190,6 +224,7 @@ func _physics_process(delta: float) -> void:
 	if _check_timer >= 0.15:
 		_check_timer = 0.0
 		_fill_spots()
+		_check_slammed()
 		_check_food(0.15)
 		_check_broken()
 	if washing:
@@ -256,6 +291,7 @@ func _spawn_coworkers() -> void:
 
 
 ## Sarah busses tables and brings the dirty plates back to the dish pit.
+## She's annoying, but she stacks them and puts them right by the sink for you.
 ## Every 4th time, she stops to tell you about her life.
 func _sarah_loop() -> void:
 	await _wait(6.0)
@@ -263,11 +299,13 @@ func _sarah_loop() -> void:
 		var n := randi_range(2, 5)
 		sarah.visible = true
 		sarah.carry(n)
-		sarah.walk([DINING_DOOR, MID_KITCHEN, DISH_DROP])
+		sarah.walk([DINING_DOOR, MID_KITCHEN, SARAH_DROP])
 		await sarah.arrived
 		sarah.face(Vector3(0, 0, -1))
 		sarah.say()
 		pile += n
+		_fill_spots(true)   # put them all down now (any that don't fit wait in the pile)
+		Sfx.play("plate_down", sarah.global_position + Vector3.UP)
 		sarah.carry(0)
 		_yap_count += 1
 		await _wait(1.2)
@@ -281,44 +319,100 @@ func _sarah_loop() -> void:
 		await _wait(max(SARAH_GAP_MIN, SARAH_GAP_START - _elapsed / 15.0) * randf_range(0.8, 1.2))
 
 
-## Joel cooks. He grabs clean plates off the makeline for orders, brings dirty pans
-## back to the dish pit, and every 5th pan run he goes out back for a smoke.
+# ---------------- Service: tickets, cooking, plating ----------------
+
+## New orders print on the ticket machine and Chef calls them out.
+func _ticket_loop() -> void:
+	await _wait(4.0)
+	while is_inside_tree() and not game_over:
+		tickets += 1
+		if randf() < 0.6:
+			chef_npc.say(CHEF_LINES.ordering.pick_random(), 2.5)
+			Sfx.play("chef_order", chef_npc.global_position + Vector3.UP * 1.7)
+		await _wait(max(TICKET_GAP_MIN, TICKET_GAP_START - _elapsed / 12.0) * randf_range(0.7, 1.3))
+
+
+## A cook grabs a clean pan or plate ("pan", "dinner", "bread") off the makeline.
+## If there isn't one, they're stuck: they ask you for it and wait until you bring some.
+func _take_from_makeline(cook: Npc, kind: String) -> void:
+	var asked_at := -INF
+	while makeline[kind] <= 0 and not game_over:
+		stuck[cook.display_name] = kind
+		if _elapsed - asked_at > ASK_AGAIN:
+			asked_at = _elapsed
+			if _elapsed - _last_ask.get(kind, -INF) > ASK_AGAIN * 0.5:   # the other cook just asked for it
+				_last_ask[kind] = _elapsed
+				_ask_for(cook, kind)
+		await _wait(0.5)
+	stuck.erase(cook.display_name)
+	if game_over:
+		return
+	makeline[kind] -= 1
+	_refresh_makeline()
+
+
+func _ask_for(cook: Npc, kind: String) -> void:
+	var lines: Dictionary = CHEF_LINES if cook == chef_npc else JOEL_LINES
+	say_to_you(cook, lines["ask_" + kind].pick_random())
+	add_stress(STRESS_ASKED)
+
+
+## Joel cooks at the grill. Each ticket: grab a clean pan, cook, grab a clean plate,
+## put it up in the window for Chef to check. When dirty pans pile up he brings them
+## over to the dish pit ("Hot!"). Every 5th pan run he goes out back for a smoke.
 func _joel_loop() -> void:
-	var trips := 0
 	var pan_runs := 0
 	while is_inside_tree() and not game_over:
-		await _wait(randf_range(JOEL_GAP.x, JOEL_GAP.y))
-		if game_over:
-			return
-		trips += 1
+		if tickets <= 0:
+			await _wait(1.0)
+			continue
+		tickets -= 1
+		var bread := randf() < BREAD_SIDE_CHANCE
+		# Grab a clean pan
 		joel.walk([JOEL_MAKELINE])
 		await joel.arrived
 		joel.face(Vector3(0, 0, 1))
-		await _wait(0.5)
-		var want := "bread" if randf() < 0.3 else "dinner"
-		if makeline[want] == 0:
-			want = "dinner" if want == "bread" else "bread"
-		if makeline[want] > 0:
-			makeline[want] -= 1
-			_refresh_makeline()
-			joel.carry(1, want)
-		else:
-			chef(CHEF_LINES.out.pick_random())
-			add_stress(8.0)
+		await _take_from_makeline(joel, "pan")
+		if game_over:
+			return
+		joel.carry(1, "pan")
 		joel.walk([JOEL_GRILL])
 		await joel.arrived
 		joel.face(Vector3(0, 0, 1))
 		joel.carry(0)
-		if trips % 2 != 0:
+		# Cook
+		await _wait(randf_range(COOK_TIME.x, COOK_TIME.y))
+		dirty_pans_grill += 1
+		# Plate it
+		joel.walk([JOEL_MAKELINE])
+		await joel.arrived
+		joel.face(Vector3(0, 0, 1))
+		await _take_from_makeline(joel, "dinner")
+		if bread:
+			await _take_from_makeline(joel, "bread")
+		if game_over:
+			return
+		await _wait(1.0)
+		window += 1    # up in the window for Chef to check
+		if dirty_pans_grill < JOEL_PAN_RUN_AT:
+			joel.walk([JOEL_GRILL])
+			await joel.arrived
+			joel.face(Vector3(0, 0, 1))
 			continue
-		# Pan run
-		var pans := randi_range(1, 2)
+		# Pan run: grab the dirty pans off the grill and drop them wherever at the dish pit
+		var pans: int = min(dirty_pans_grill, 3)
+		dirty_pans_grill -= pans
+		joel.walk([JOEL_GRILL])
+		await joel.arrived
 		joel.carry(pans, "pan")
-		joel.walk([Vector3(-0.6, 0, 1.6), DISH_DROP + Vector3(0.5, 0, 0)])
+		joel.walk([Vector3(-0.6, 0, 1.6), DISH_DROP])
 		await joel.arrived
 		joel.face(Vector3(0, 0, -1))
-		joel.say()
+		joel.say("Hot!", 1.5)
+		Sfx.play("joel_hot", joel.global_position + Vector3.UP * 1.6)
 		pan_pile += pans
+		_fill_spots(true)
+		Sfx.play("plate_down", joel.global_position + Vector3.UP)
 		joel.carry(0)
 		pan_runs += 1
 		await _wait(1.0)
@@ -340,20 +434,61 @@ func _joel_loop() -> void:
 		joel.face(Vector3(0, 0, 1))
 
 
-## Chef runs the pass, and wanders over every so often to watch you work.
+## Chef runs the pass. He checks every plate Joel puts up, and cooks tickets
+## himself when he's free. He doesn't have time to watch you.
 func _chef_loop() -> void:
 	while is_inside_tree() and not game_over:
-		await _wait(randf_range(25.0, 45.0))
-		if game_over:
-			return
-		chef_npc.walk([Vector3(2.6, 0, 1.0), CHEF_WATCH])
-		await chef_npc.arrived
-		chef_npc.face(Vector3(-0.3, 0, -1))
-		chef(CHEF_LINES.patrol.pick_random())
-		await _wait(4.0)
-		chef_npc.walk([Vector3(2.6, 0, 1.0), CHEF_PASS])
-		await chef_npc.arrived
-		chef_npc.face(Vector3(-1, 0, -0.4))
+		if window > 0:
+			# Quality check on Joel's food
+			window -= 1
+			chef_npc.face(Vector3(-1, 0, 0.3))
+			await _wait(1.5)
+			var fix := randf() < CHEF_CHECK_FAIL
+			chef_npc.say(CHEF_LINES.check_fix.pick_random() if fix else CHEF_LINES.check_ok.pick_random(), 2.2)
+			Sfx.play("chef_talk", chef_npc.global_position + Vector3.UP * 1.7)
+			await _wait(3.0 if fix else 1.0)
+		elif tickets > 0 and not joel_smoking and tickets < 2:
+			# Joel's got it. Keep the line moving.
+			await _wait(1.0)
+		elif tickets > 0:
+			# Cook one himself
+			tickets -= 1
+			chef_npc.walk([CHEF_MAKELINE])
+			await chef_npc.arrived
+			chef_npc.face(Vector3(0, 0, 1))
+			await _take_from_makeline(chef_npc, "pan")
+			chef_npc.walk([CHEF_PASS])
+			await chef_npc.arrived
+			chef_npc.face(Vector3(-1, 0, -0.4))
+			await _wait(randf_range(COOK_TIME.x, COOK_TIME.y))
+			dirty_pans_grill += 1    # Joel takes Chef's pans back too
+			chef_npc.walk([CHEF_MAKELINE])
+			await chef_npc.arrived
+			chef_npc.face(Vector3(0, 0, 1))
+			await _take_from_makeline(chef_npc, "dinner")
+			if randf() < BREAD_SIDE_CHANCE:
+				await _take_from_makeline(chef_npc, "bread")
+			chef_npc.say(CHEF_LINES.check_ok.pick_random(), 2.0)
+			chef_npc.walk([CHEF_PASS])
+			await chef_npc.arrived
+			chef_npc.face(Vector3(-1, 0, -0.4))
+		else:
+			await _wait(randf_range(3.0, 6.0))
+			if randf() < 0.3:
+				chef_npc.say(CHEF_LINES.idle.pick_random(), 2.0)
+
+
+## Dishes piled up AND a cook stuck with nothing on the makeline: now they give
+## you shit about smoke breaks. (Harder if you're actually out back smoking.)
+func _check_slammed() -> void:
+	if stuck.is_empty() or dirty_waiting() < SLAMMED_PILE or _elapsed - _last_rib < RIB_GAP:
+		return
+	_last_rib = _elapsed
+	var key := "rib_smoking" if smoking > 0.0 else "rib"
+	if not joel_smoking and randf() < 0.5:
+		say_to_you(joel, JOEL_LINES[key].pick_random())
+	else:
+		say_to_you(chef_npc, CHEF_LINES[key].pick_random())
 
 
 # ---------------- Sarah's yapping ----------------
@@ -397,23 +532,29 @@ func _show_yap() -> void:
 
 # ---------------- Plates ----------------
 
-## Moves one waiting plate onto the dirty counter. Plates stack on top of
-## plates of the same kind (white on white, green on green, pans on pans).
-## A stack that's full, or an empty spot, starts a new stack.
-func _fill_spots() -> void:
-	if pile <= 0 and pan_pile <= 0:
-		return
-	var t := "pan" if pan_pile > 0 else ("bread" if randf() < BREAD_CHANCE else "dinner")
-	var i := _spot_for(t)
+## Moves waiting plates onto the dirty counter (one at a time, or all that fit).
+## Plates always stack on the same kind (white on white, green on green, pans on pans).
+##   pile     = Sarah's plates (and rewashes): stacked at YOUR end, by the sink.
+##   pan_pile = Joel's pans: he doesn't care, they go wherever.
+func _fill_spots(all := false) -> void:
+	while pile > 0 or pan_pile > 0:
+		if pan_pile > 0 and _place("pan", false):
+			pan_pile -= 1
+		elif pile > 0 and _place("bread" if randf() < BREAD_CHANCE else "dinner", true):
+			pile -= 1
+		else:
+			return   # counter is full; the rest wait in the pile
+		if not all:
+			return
+
+
+func _place(t: String, by_sink: bool) -> bool:
+	var i := _spot_for(t, by_sink)
 	if i < 0:
-		return   # counter is full; the rest wait in the pile
+		return false
 	var stack: Array = _spot_plates[i]
 	var plate := Plate.new()
 	plate.setup(t)
-	if t == "pan":
-		pan_pile -= 1
-	else:
-		pile -= 1
 	plate.state = "spot"
 	plate.spot_index = i
 	plate.freeze = true
@@ -421,20 +562,27 @@ func _fill_spots() -> void:
 	plate.rotation.y = randf() * TAU
 	add_child(plate)
 	stack.append(plate)
+	return true
 
 
-## Which spot a new plate of type t goes on: a same-type stack with room first,
-## otherwise an empty spot. -1 if there's nowhere to put it.
-func _spot_for(t: String) -> int:
-	var empty := -1
+## Which spot a new plate of type t goes on: an empty spot or a same-kind stack
+## with room. by_sink = the one closest to the sink (Sarah); otherwise any old one (Joel).
+## -1 if there's nowhere to put it.
+func _spot_for(t: String, by_sink: bool) -> int:
+	var options := []
 	for i in SPOTS.size():
 		var stack: Array = _spot_plates[i]
-		if stack.is_empty():
-			if empty < 0:
-				empty = i
-		elif stack.back().type == t and stack.size() < STACK_MAX:
-			return i
-	return empty
+		if stack.is_empty() or (stack.back().type == t and stack.size() < STACK_MAX):
+			options.append(i)
+	if options.is_empty():
+		return -1
+	if not by_sink:
+		return options.pick_random()
+	var best: int = options[0]
+	for i in options:
+		if SPOTS[i].distance_to(SARAH_STACK_TARGET) < SPOTS[best].distance_to(SARAH_STACK_TARGET):
+			best = i
+	return best
 
 
 ## The plate you actually get when you grab a stack: the one on top.
@@ -449,9 +597,6 @@ func plate_taken(plate: Plate) -> void:
 	if plate.spot_index >= 0:
 		_spot_plates[plate.spot_index].erase(plate)
 		plate.spot_index = -1
-	if plate.type == "bread" and not _butter_said and randf() < 0.5:
-		_butter_said = true
-		chef(CHEF_LINES.butter.pick_random())
 
 
 func dirty_waiting() -> int:
@@ -480,8 +625,8 @@ func deliver(plates: Array) -> int:
 	var n := 0
 	for p in plates:
 		if not p.clean:
-			chef(CHEF_LINES.dirty_makeline.pick_random())
-			add_stress(4.0)
+			say_to_you(chef_npc, CHEF_LINES.dirty_makeline.pick_random())
+			add_stress(STRESS_DIRTY_UP)
 			continue
 		makeline[p.type] += 1
 		p.queue_free()
@@ -532,7 +677,7 @@ func push_rack(r: Rack) -> void:
 	if r != rack:
 		return
 	if machine_rack != null:
-		chef(CHEF_LINES.busy.pick_random() if washing else CHEF_LINES.landing.pick_random())
+		notice("Machine's still running." if washing else "Clean counter's full. Unload a rack first.")
 		return
 	if r.plates().is_empty():
 		return
@@ -577,10 +722,10 @@ func _finish_wash(r: Rack) -> void:
 				pile += 1
 			p.queue_free()
 	if bad > 0:
-		chef("%d came out crusty. %s" % [bad, CHEF_LINES.rewash.pick_random()])
-		add_stress(2.0 * bad)
+		notice("%d came out crusty. Back on the pile. (Spray 'em better first.)" % bad)
+		add_stress(STRESS_CRUSTY * bad)
 	elif good >= 8:
-		chef(CHEF_LINES.good.pick_random())
+		say_to_you(chef_npc, CHEF_LINES.good.pick_random())
 	_try_unload_machine()
 
 
@@ -597,7 +742,7 @@ func _try_unload_machine() -> void:
 		return
 	var gap := clean_racks.find(null)
 	if gap < 0:
-		chef(CHEF_LINES.landing.pick_random())
+		notice("Clean counter's full. Unload a rack so the machine can empty.")
 		return
 	for i in range(gap, 0, -1):
 		clean_racks[i] = clean_racks[i - 1]
@@ -674,16 +819,15 @@ func _update_stress(delta: float) -> void:
 	if smoking > 0.0:
 		smoking -= delta
 		add_stress(-STRESS_SMOKE * delta)
-		if dirty_waiting() >= 12 and _elapsed - _last_smoke_msg > 15.0:
-			_last_smoke_msg = _elapsed
-			chef(CHEF_LINES.smoking.pick_random())
 		return
 	# Stress only ever goes down on a smoke break
 	if player.spraying:
 		add_stress(STRESS_SPRAY * delta)
-	var over: int = max(0, dirty_waiting() - 8)
+	var over: int = max(0, dirty_waiting() - PILE_OK)
 	if over > 0:
 		add_stress(STRESS_PILE * over * delta)
+	if not stuck.is_empty():
+		add_stress(STRESS_STUCK * delta)   # the line is waiting on you
 
 
 func start_smoke() -> void:
@@ -745,7 +889,7 @@ func shatter(p: Plate) -> void:
 		tw.tween_callback(shard.queue_free)
 	if not Sfx.play("break", at):
 		_crash = 0.9   # built-in crash if no break file
-	chef(CHEF_LINES.broke.pick_random())
+	say_to_you(chef_npc, CHEF_LINES.broke.pick_random())
 	add_stress(STRESS_BREAK)
 
 
@@ -770,8 +914,7 @@ func _check_food(dt: float) -> void:
 				floor_food += 1
 				food.vanish()
 				if floor_food % 4 == 1:
-					chef(CHEF_LINES.floor.pick_random())
-					add_stress(3.0)
+					add_stress(STRESS_FLOOR)
 		if pos.y < -2.0:
 			food.queue_free()
 
@@ -783,19 +926,26 @@ func set_hint(text: String) -> void:
 		_hint_label.text = text
 
 
-func chef(text: String) -> void:
-	_chef_label.text = "CHEF: " + text
+## A coworker says something to you: speech bubble over them + the box at the top of the screen.
+func say_to_you(who: Npc, text: String) -> void:
+	_chef_label.text = who.display_name.to_upper() + ": " + text
 	_chef_panel.visible = true
 	_chef_timer = 3.2
-	if chef_npc:
-		chef_npc.say(text, 3.2)
-		Sfx.play("chef_yell", chef_npc.global_position + Vector3.UP * 1.7, 6.0)   # chef is LOUD
-	add_stress(1.0)   # getting yelled at
+	who.say(text, 3.2)
+	var voice := "chef_talk" if who == chef_npc else "joel_talk"
+	Sfx.play(voice, who.global_position + Vector3.UP * 1.7)
+
+
+## Something you notice yourself (rack full, machine busy...). No one's talking.
+func notice(text: String) -> void:
+	_chef_label.text = text
+	_chef_panel.visible = true
+	_chef_timer = 3.2
 
 
 func splash() -> void:
 	# Water drops on the "camera" when you spray a plate head-on up close.
-	add_stress(2.0)
+	add_stress(STRESS_SPLASH)
 	Sfx.play("splash")
 	var vp := get_viewport().get_visible_rect().size
 	for i in randi_range(2, 4):
@@ -815,9 +965,6 @@ func splash() -> void:
 		tw.tween_property(drop, "modulate:a", 0.0, randf_range(1.8, 3.2))
 		tw.tween_property(drop, "position:y", drop.position.y + randf_range(20, 70), 3.0)
 		tw.chain().tween_callback(drop.queue_free)
-	if _splash_layer.get_child_count() > 10 and _elapsed - _last_face_msg > 10.0:
-		_last_face_msg = _elapsed
-		chef(CHEF_LINES.face.pick_random())
 
 
 func _build_hud() -> void:
@@ -981,9 +1128,12 @@ func _update_hud(delta: float) -> void:
 		_machine_label.text = "Machine: ready"
 	_machine_label.text += "   ·   Clean racks: %d/3" % (3 - clean_racks.count(null))
 	_machine_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if full else Color.WHITE)
-	var total: int = makeline.dinner + makeline.bread
-	_makeline_label.text = "Makeline: %d dinner · %d bread · %d pans" % [makeline.dinner, makeline.bread, makeline.pan]
-	_makeline_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if total <= 1 else Color.WHITE)
+	var line_text := "Makeline: %d dinner · %d bread · %d pans   ·   Tickets: %d" % [makeline.dinner, makeline.bread, makeline.pan, tickets]
+	var names := {"pan": "PANS", "dinner": "PLATES", "bread": "BREAD PLATES"}
+	for cook in stuck:
+		line_text += "\n%s needs %s!" % [cook, names[stuck[cook]]]
+	_makeline_label.text = line_text
+	_makeline_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if not stuck.is_empty() else Color.WHITE)
 
 	_stress_bar.value = stress
 	_stress_fill.bg_color = Color(0.3, 0.8, 0.4).lerp(Color(0.95, 0.8, 0.2), clamp(stress / 50.0, 0, 1)).lerp(Color(0.9, 0.15, 0.1), clamp((stress - 50.0) / 50.0, 0, 1))

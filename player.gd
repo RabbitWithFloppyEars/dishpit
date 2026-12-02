@@ -320,9 +320,9 @@ func _interact() -> void:
 				main.add_stress(main.STRESS_RACK)
 				_release_all()
 			else:
-				main.chef("Rack's full. Push it into the machine!")
+				main.notice("Rack's full. Push it into the machine.")
 		elif rack and rack == main.rack and clean_stack:
-			main.chef("Those are clean! Makeline. Other side of the kitchen.")
+			main.notice("Those are clean. They go on the MAKELINE.")
 		elif thing and point.y < 0.2:
 			# Aimed at the floor: you just let go. Gravity takes it from here.
 			for p in held:

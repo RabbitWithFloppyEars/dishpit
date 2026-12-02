@@ -39,7 +39,10 @@ VOICES (come from the character, so they get quieter when far away)
   sarah_yap          plays on each line when Sarah is trapping you in a conversation
   you_reply          your "uh-huh / okay / right / that bitch / she said that?"
   joel_sup_homie     Joel's "sup homie"
-  chef_yell          any time Chef yells (plays 6 dB hotter, chef is LOUD)
+  joel_hot           Joel's "Hot!" when he drops pans on the dish counter
+  joel_talk          Joel talking to you (asking for pans/plates, giving you shit)
+  chef_talk          Chef talking to you or checking Joel's plates
+  chef_order         Chef calling out a new ticket ("Ordering! Two burgers...")
 
 Missing files are fine: spray, machine and break fall back to built-in placeholder
 noise, everything else just stays silent until you add it.

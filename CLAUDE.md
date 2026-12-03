@@ -7,6 +7,12 @@ the owner might tweak are `@export` vars (with `@export_group`, `@export_range` 
 top of `main.gd` / `player.gd`, so they show in the Inspector. Fixed level positions stay `const`.
 The owner's plan is in `DESIGN.md`: build one milestone per session, tick it and add a note.
 
+## Workflow (owner's choice)
+1. The owner says what to do; Claude builds it, tests it headless, and commits.
+2. Push straight to `main` (no branches, no pull requests) so the owner can pull it to his desktop.
+3. The owner tests it by hand; we iterate if needed, otherwise back to step 1.
+At the end, say plainly what changed and what to try by hand.
+
 ## Files
 - `dialogue.txt` – ALL dialogue (owner writes it). `[list name]` + one line each; each `[sarah story]` block is
   one conversation in order; `{n}` placeholders. Never hard-code spoken text in scripts: add a list here,

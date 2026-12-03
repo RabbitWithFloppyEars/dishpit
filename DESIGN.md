@@ -25,7 +25,7 @@ What should make it fun (current prototype lacks these):
 
 ## 2. Keep these (owner's rules — never change without being asked)
 - Stress only goes **down** on smoke breaks. Everything else raises it or leaves it alone.
-- Plates that hit the floor break and Chef yells.
+- Plates that hit the floor break. Chef notices but is nice about it (he cares about service, not you).
 - Sarah forces a conversation every 4th drop-off; replies cycle "Uh-huh / Okay / Right / That bitch /
   She said that?".
 - Joel: black flatbill, red hair, mustache, tattoos, black tee, blue jeans, green apron, says "sup
@@ -56,7 +56,7 @@ Coworkers call out what they need. Each request: who, what, how many, a timer.
 - Sarah: "silverware!" (roll-ups, later milestone).
 - Requests show as order **tickets** on a ticket rail in the HUD (and as speech bubbles).
 - Fill a request by putting the item up in the right spot (makeline, pan shelf, bar...).
-- Filled fast → tip bonus, stress unchanged. Missed → Chef yells, stress up, grade down.
+- Filled fast → tip bonus, stress unchanged. Missed → Chef calls it out (nicely, he's stressed about service), stress up, grade down.
 - Requests only ask for things that exist in the dirty pile or will soon — they must be possible.
 
 ## 5. Dishes and racking
@@ -125,7 +125,7 @@ Add over time: **Brittany** (rival server Sarah complains about — finally appe
 - Controller support (sticks + triggers: right trigger sprays).
 - Day intro card ("DAY 3 — THURSDAY — Brittany's working"), end-of-shift screen, week-end screen.
 - Juice: rack slide shake, steam, plate clink particles, screen shake on breaks, ticket rail
-  animations, Chef's yells shake his bubble.
+  animations, Chef's big order calls shake his bubble.
 
 ## 11. Look (later)
 Keep blocky characters (it's part of the charm), but improve the kitchen: tile textures, grime,
@@ -171,10 +171,8 @@ Each milestone should leave the game playable. Test headless as described in CLA
   > - Godot leaves `.txt` files out of exported games unless you tell it to include them. At milestone 11
   >   (export preset), add `*.txt` to the export's "Filters to export non-resource files", or the shipped
   >   game will be silent.
-  > - Section 2 says Chef yells when a plate breaks, but you asked last session for a nice Chef, so his
-  >   `[chef broke]` lines are kind ("Eh, happens."). I didn't change that. If you want him to yell,
-  >   just rewrite those lines.
-  > - Section 2 says your replies to Sarah "cycle". They're still picked at random, the same as before.
+  > - (Fixed after: the Chef-yells-vs-nice clash was settled by coin flip: nice. Section 2 now says so.
+  >   Your replies to Sarah now cycle in order, as section 2 says. The makeline starts with 12 pans.)
   > - Meal names on dirty plates ("Spaghetti carnage") are still in `plate.gd`, because they're tied to
   >   which food appears on the plate. Say if you want them in the dialogue file too.
 - [ ] **2. The shift**

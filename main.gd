@@ -75,7 +75,7 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 ## Clean bread plates on the makeline when the shift starts.
 @export_range(0, 40) var start_bread_plates := 2
 ## Clean pans on the makeline when the shift starts.
-@export_range(0, 40) var start_pans := 3
+@export_range(0, 40) var start_pans := 12
 ## A stuck cook waits this long before asking you again.
 @export_range(3.0, 120.0, 1.0, "suffix:s") var ask_again := 20.0
 ## Chance Chef sends one of Joel's plates back to get fixed.
@@ -152,6 +152,7 @@ var _yap_lines: Array = []
 var _yap_i := 0
 var _yap_reply := false
 var _yap_count := 0
+var _reply_i := 0                    # which of your replies to Sarah comes next
 var _crash := 0.0
 var _spot_plates: Array = []   # one stack (Array of plates, bottom first) per spot on the dirty counter
 var _elapsed := 0.0
@@ -535,7 +536,9 @@ func advance_yap() -> void:
 func _show_yap() -> void:
 	_talk_text.text = _yap_lines[_yap_i]
 	if _yap_reply:
-		_talk_you.text = "You: " + Dialogue.pick("you reply")
+		var replies := Dialogue.all("you reply")
+		_talk_you.text = "You: " + replies[_reply_i % replies.size()]   # your replies go in order, round and round
+		_reply_i += 1
 		Sfx.play("you_reply")
 	else:
 		Sfx.play("sarah_yap", sarah.global_position + Vector3.UP * 1.6)

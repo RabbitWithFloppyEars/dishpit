@@ -217,7 +217,7 @@ She sent it back anyway. Too pink.
 #  YOU
 # ---------------------------------------------------------------------
 
-# What you say back while Sarah's talking
+# What you say back while Sarah's talking. These go IN ORDER, round and round.
 [you reply]
 Uh-huh.
 Okay.

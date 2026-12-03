@@ -39,7 +39,7 @@ At the end, say plainly what changed and what to try by hand.
   AND a cook is stuck do Chef/Joel give you shit about smoke breaks.
 - Sarah stacks her plates at the player's end of the counter (by the sink). Joel drops pans anywhere
   and says "Hot!". (Future idea: other servers who don't stack and use the far end.)
-- Sarah (server, says "omg") forces a conversation every 4th drop-off; player replies cycle
+- Sarah (server, says "omg") forces a conversation every 4th drop-off; player replies cycle in order
   "Uh-huh / Okay / Right / That bitch / She said that?".
 - Joel (line cook, says "sup homie"): black flatbill, red hair, mustache, tattoos, black tee, jeans,
   green apron. Cooks tickets, brings dirty pans; smoke break every 5th pan run.

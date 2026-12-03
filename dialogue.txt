@@ -135,6 +135,11 @@ That's what I'm talking about.
 Never got those {what}, buddy. We made it work.
 Still waiting on {what}... it's fine, we got creative.
 
+# You try to take a smoke break but you're not stressed enough yet (under 20%)
+[chef smoke no]
+Smoke break? You just got here, buddy.
+Not yet, my friend. Wash something first.
+
 # When the rush starts (6:30)
 [chef rush]
 Here we go, here we go! Rush is on, buddy!
@@ -317,6 +322,10 @@ Those are clean. They go on the MAKELINE.
 # Plates that came out of the machine still dirty. {n} = how many
 [notice crusty]
 {n} came out crusty. Back on the pile. (Spray 'em better first.)
+
+# Your hands are shaking (stress over 75%) and the top plate slips off your stack
+[notice dropped plate]
+Your hands are shaking... one slipped!
 
 # Game over screen, first line (the stats are added underneath)
 [walkout]

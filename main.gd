@@ -171,12 +171,37 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 ## The servers' tip-out for an average (C) night. Better grades get more, worse get less.
 @export_range(0.0, 500.0, 1.0, "prefix:$") var tip_out := 40.0
 
+@export_group("Stress effects")
+## Above this much stress the screen edges pulse red and your aim starts to wobble.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var pulse_from := 50.0
+## Above this much stress your hands shake (you can drop plates), sound goes muffled, heartbeat plays.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var shake_from := 75.0
+## How strong the red edges get at 100% stress (0 = off, 1 = solid red edges).
+@export_range(0.0, 1.0, 0.05) var pulse_strength := 0.75
+## How muffled the sound gets at 100% stress. Lower = more muffled (20000 = not muffled at all).
+@export_range(200.0, 20000.0, 50.0, "suffix:Hz") var muffle_at_max := 900.0
+## Heartbeat volume at 100% stress (it fades in from 20 dB quieter at the shaky-hands point).
+@export_range(-30.0, 10.0, 0.5, "suffix:dB") var heartbeat_volume := 0.0
+
 @export_group("Smoke break")
+## You can't take a smoke break below this much stress. Chef says no.
+@export_range(0.0, 100.0, 1.0, "suffix:%") var smoke_min_stress := 20.0
 ## How long a smoke break lasts.
 @export_range(1.0, 60.0, 0.5, "suffix:s") var smoke_time := 7.0
 ## How fast stress goes DOWN per second while you smoke (the only thing that lowers it).
 @export_range(0.0, 100.0, 0.5) var stress_smoke := 14.0
 
+## Red edges of the screen: see-through in the middle, red toward the edges. `strength` 0..1.
+const VIGNETTE_SHADER := """
+shader_type canvas_item;
+uniform float strength = 0.0;
+void fragment() {
+	vec2 d = UV - vec2(0.5);
+	d.x *= 1.4;
+	float edge = smoothstep(0.32, 0.8, length(d));
+	COLOR = vec4(0.75, 0.0, 0.0, edge * strength);
+}
+"""
 ## Closing can't drag on longer than the grace period plus this, even if the cooks are still going.
 const CLOSING_MAX_EXTRA := 120.0
 ## What each kind of dish is called on tickets and in dialogue ({what}).
@@ -253,6 +278,8 @@ var _over_grade: Label
 var _over_review: Label
 var _over_pay: Label
 var _clock_label: Label
+var _muffle: AudioEffectLowPassFilter = null
+var _muffle_index := 0
 var _rail: HBoxContainer             # the ticket rail (requests), top middle of the screen
 var _hud: Control
 var _talk_panel: PanelContainer
@@ -341,6 +368,7 @@ func _process(_delta: float) -> void:
 	Sfx.loop("kitchen_ambience", not outside and not game_over)
 	Sfx.loop("alley_ambience", outside and not game_over)
 	Sfx.loop("smoking", smoking > 0.0)
+	_update_stress_audio()
 	if _hum == null:
 		return
 	var running := washing and wash_left > 0.0
@@ -1112,11 +1140,16 @@ func _update_stress(delta: float) -> void:
 		add_stress(stress_stuck * delta)   # the line is waiting on you
 
 
-func start_smoke() -> void:
+## Try to start a smoke break. Returns false if Chef says no (not stressed enough yet).
+func start_smoke() -> bool:
 	if smoking > 0.0:
-		return
+		return false
+	if stress < smoke_min_stress:
+		say_to_you(chef_npc, Dialogue.pick("chef smoke no"))
+		return false
 	smoking = smoke_time
 	stats.smokes += 1
+	return true
 
 
 func stop_smoke() -> void:
@@ -1218,6 +1251,41 @@ func _end_shift(walked_out: bool) -> void:
 	_over_review.text = "CHEF: \"%s\"" % review
 	_over_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## 0 below `from`, rising to 1 at 100% stress. Used for all the stress effects.
+func stress_amount(from: float) -> float:
+	if game_over or from >= 100.0:
+		return 0.0
+	return clamp((stress - from) / (100.0 - from), 0.0, 1.0)
+
+
+## Above shake_from: everything goes muffled (a low-pass filter on the main audio) and the heartbeat fades in.
+func _update_stress_audio() -> void:
+	var k := stress_amount(shake_from)
+	if _muffle == null:
+		_muffle = _find_or_add_muffle()
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_effect_enabled(bus, _muffle_index, k > 0.0)
+	_muffle.cutoff_hz = 20000.0 * pow(muffle_at_max / 20000.0, k)   # curved, because that's how ears hear pitch
+	Sfx.set_loop_offset("heartbeat", lerp(heartbeat_volume - 20.0, heartbeat_volume, k))
+	Sfx.loop("heartbeat", k > 0.0)
+
+
+func _find_or_add_muffle() -> AudioEffectLowPassFilter:
+	var bus := AudioServer.get_bus_index("Master")
+	for i in AudioServer.get_bus_effect_count(bus):   # already there from an earlier shift (R restarts)
+		var fx := AudioServer.get_bus_effect(bus, i)
+		if fx is AudioEffectLowPassFilter and fx.has_meta("stress_muffle"):
+			_muffle_index = i
+			return fx
+	var lp := AudioEffectLowPassFilter.new()
+	lp.set_meta("stress_muffle", true)
+	lp.cutoff_hz = 20000.0
+	AudioServer.add_bus_effect(bus, lp)
+	_muffle_index = AudioServer.get_bus_effect_count(bus) - 1
+	AudioServer.set_bus_effect_enabled(bus, _muffle_index, false)
+	return lp
 
 
 ## Grade points out of 100. Everything that went wrong takes some off (see the Grade settings).
@@ -1370,7 +1438,10 @@ func _build_hud() -> void:
 
 	_vignette = ColorRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vignette.color = Color(0.7, 0.0, 0.0, 0.0)
+	var vmat := ShaderMaterial.new()
+	vmat.shader = Shader.new()
+	vmat.shader.code = VIGNETTE_SHADER
+	_vignette.material = vmat
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_vignette)
 
@@ -1638,10 +1709,11 @@ func _update_hud(delta: float) -> void:
 
 	_stress_bar.value = stress
 	_stress_fill.bg_color = Color(0.3, 0.8, 0.4).lerp(Color(0.95, 0.8, 0.2), clamp(stress / 50.0, 0, 1)).lerp(Color(0.9, 0.15, 0.1), clamp((stress - 50.0) / 50.0, 0, 1))
-	var pulse := 0.0
-	if stress > 70.0:
-		pulse = (stress - 70.0) / 30.0 * (0.12 + 0.06 * sin(_elapsed * 6.0))
-	_vignette.color.a = pulse
+	# Red edges pulse above pulse_from, faster and stronger the closer you get to 100
+	var k := stress_amount(pulse_from)
+	var beat: float = lerp(1.0, 2.2, k)   # beats per second
+	var thump := pow(abs(sin(_elapsed * PI * beat)), 4.0)
+	_vignette.material.set_shader_parameter("strength", k * pulse_strength * (0.55 + 0.45 * thump))
 	if _chef_timer > 0.0:
 		_chef_timer -= delta
 		if _chef_timer <= 0.0:

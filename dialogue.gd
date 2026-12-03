@@ -15,7 +15,7 @@ const REQUIRED := [
 	"chef catchphrase", "chef start", "chef ordering", "chef check ok", "chef check fix", "chef idle",
 	"chef ask pan", "chef ask dinner", "chef ask bread", "chef rib smoking", "chef rib",
 	"chef good", "chef broke", "chef dirty makeline", "chef talk", "chef rush", "chef closing",
-	"chef review a", "chef review b", "chef review c", "chef review d", "chef review f", "chef review walkout",
+	"chef review a", "chef review b", "chef review c", "chef review d", "chef review f", "chef review walkout", "chef smoke no",
 	"chef request dinner", "chef request bread", "chef request pan", "chef thanks", "chef request missed",
 	"joel request dinner", "joel request bread", "joel request pan", "joel thanks",
 	"joel catchphrase", "joel hot", "joel ask pan", "joel ask dinner", "joel ask bread",
@@ -23,7 +23,7 @@ const REQUIRED := [
 	"sarah catchphrase", "sarah filler", "sarah story",
 	"you reply",
 	"notice machine busy", "notice clean counter full", "notice machine blocked",
-	"notice rack full", "notice clean plates", "notice crusty",
+	"notice rack full", "notice clean plates", "notice crusty", "notice dropped plate",
 	"walkout",
 ]
 

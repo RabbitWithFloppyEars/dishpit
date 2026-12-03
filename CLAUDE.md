@@ -53,6 +53,10 @@ At the end, say plainly what changed and what to try by hand.
   Clean dishes put up fill the oldest matching request. Filled → tip (faster = more). Missed → Chef
   mentions it nicely, stress + grade penalty. Open requests are cleared at 10:00 with no penalty.
   Food orders are `tickets` in code but shown as "Orders" so they don't get mixed up with requests.
+- Stress effects (`stress_amount(from)` gives 0..1): over `pulse_from` (50%) red edge pulse (shader on
+  `_vignette`) + camera aim wobble; over `shake_from` (75%) carried stack trembles with a small
+  chance to drop the top plate, Master-bus low-pass muffle, `heartbeat` loop. Smoke breaks need
+  `smoke_min_stress` (20%) or Chef says no (`start_smoke()` returns false).
 - Stress should fill slowly (owner said it was too fast). Keep rates gentle.
 - Dirty plates stack on the DIRTY counter by kind (white on white, green on green, pans on pans),
   up to `STACK_MAX` high. Grabbing a stack takes the top plate.

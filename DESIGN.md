@@ -253,9 +253,37 @@ Each milestone should leave the game playable. Test headless as described in CLA
   >   feels realistic, but say if you'd rather they kept coming.
   > - There's no separate "pan shelf" yet: pans still go on the makeline with the plates.
   > - Tickets only come from Chef and Joel. Bar and Sarah tickets need glasses and silverware (later milestones).
-- [ ] **4. Stress effects**
+- [x] **4. Stress effects**
   Aim wobble, screen pulse, shaky hands with occasional drop, muffled audio, heartbeat sound slot,
   smoke-break minimum. Keep the "only smoke lowers stress" rule.
+
+  > **Done.** What I built:
+  > - **Over 50%**: the screen edges pulse red like a heartbeat, faster and stronger toward 100%.
+  >   Your view slowly wobbles (up to ~2.5° at 100%). That moves the sprayer and your grab aim too,
+  >   so it really does make you worse at the job.
+  > - **Over 75%**: carried plates tremble, the top of the stack the most. There's a small chance per second
+  >   (5% at 100%, much less around 80%) that the top plate slips off. On the floor it breaks; on a
+  >   counter it just lands. All the sound gets muffled (it closes in smoothly toward 100%), and the
+  >   `heartbeat` sound fades in.
+  > - **Smoke minimum**: under 20% stress, Chef says no ("Smoke break? You just got here, buddy.").
+  >   The hint at the crate tells you why.
+  > - Still only smoke breaks lower stress. I checked this in the test.
+  > - New Inspector settings: Main → **Stress effects** (where each effect starts, red edge strength,
+  >   how muffled, heartbeat volume) and **Smoke break → Smoke Min Stress**. Player → **Stress effects**
+  >   (aim wobble, hand shake, drop chance).
+  > - New dialogue: `[chef smoke no]`, `[notice dropped plate]`. New sound name: `heartbeat` (a loop).
+  >
+  > **Try by hand:**
+  > - Quick way to get stressed: on Main set Stress Spray to 5 and just spray.
+  > - Watch the red edges at 50%. At 75%+ carry a big stack of clean plates across the kitchen and see if
+  >   one slips. Listen to the muffling.
+  > - Try a smoke break at the very start of the shift.
+  > - Check the wobble isn't nauseating. If it is, lower Aim Wobble on Player.
+  >
+  > **Still rough / for later:**
+  > - With no `heartbeat` sound file yet, you'll only notice the muffle. Drop a heartbeat loop in sounds/.
+  > - The muffle covers everything, menus included, once menus exist (milestone 6). It might need its
+  >   own audio bus then.
 - [ ] **5. Days and money**
   Day counter, pay + tips, between-shift screen with upgrades from section 8 (start with 4),
   save/continue. Days 1–3 content (plates → pans → bowls + Brittany).

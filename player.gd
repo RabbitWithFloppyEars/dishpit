@@ -31,6 +31,15 @@ extends CharacterBody3D
 ## Chance of splashing your own face when you spray a plate dead-on up close.
 @export_range(0.0, 1.0, 0.01) var splash_chance := 0.15
 
+@export_group("Stress effects")
+## How far your aim wobbles at 100% stress (it starts at the "pulse from" stress on Main).
+@export_range(0.0, 10.0, 0.1, "suffix:°") var aim_wobble := 2.5
+## How much a carried stack shakes at 100% stress (starts at "shake from" on Main).
+@export_range(0.0, 0.1, 0.001, "suffix:m") var hand_shake := 0.012
+## Chance per second of dropping the top plate you're carrying, at 100% stress.
+## At 80% stress it's about a fifth of this.
+@export_range(0.0, 1.0, 0.005) var drop_chance := 0.05
+
 var head: Node3D
 var camera: Camera3D
 var ray: RayCast3D
@@ -313,8 +322,8 @@ func _interact() -> void:
 			thing.say()
 		return
 	if _is_smoke_spot(thing) and held.is_empty():
-		main.start_smoke()
-		Sfx.play("lighter")
+		if main.start_smoke():
+			Sfx.play("lighter")
 		return
 
 	if not held.is_empty():
@@ -382,6 +391,51 @@ func _pick(p: Plate) -> void:
 	ray.add_exception(p)
 
 
+# ---------------- Stress effects ----------------
+
+var _t := 0.0
+
+func _stress_effects(delta: float) -> void:
+	var main := get_parent()
+	_t += delta
+	# Aim wobble: the view (and so the sprayer and your grab) drifts around a little
+	var k: float = main.stress_amount(main.pulse_from)
+	var w := deg_to_rad(aim_wobble) * k
+	camera.rotation = Vector3(
+		w * 0.6 * (sin(_t * 1.7) + 0.5 * sin(_t * 3.9 + 2.0)),
+		w * 0.6 * (sin(_t * 1.3 + 1.0) + 0.5 * sin(_t * 3.1)), 0.0)
+	# Shaky hands: small chance to drop the top plate
+	var shake: float = main.stress_amount(main.shake_from)
+	if shake > 0.0 and not held.is_empty() and randf() < drop_chance * shake * shake * delta:
+		_drop_top()
+
+
+## Where the i-th plate in your hands sits. Shaky hands make it tremble, the top of the stack the most.
+func _held_transform(i: int) -> Transform3D:
+	var main := get_parent()
+	var pos := hold_point.global_position + Vector3.UP * i * 0.022
+	var basis := Basis(Vector3.UP, rotation.y)
+	var shake: float = main.stress_amount(main.shake_from)
+	if shake > 0.0:
+		var amt := hand_shake * shake * (1.0 + i * 0.25)
+		pos += global_basis * Vector3(sin(_t * 47.0 + i) * amt, sin(_t * 59.0 + i * 2.0) * amt * 0.5, 0.0)
+		basis = basis.rotated(global_basis.z, sin(_t * 23.0 + i) * amt * 4.0)
+	return Transform3D(basis, pos)
+
+
+## Your hands are shaking too much: the top plate slips off the stack. It falls (and breaks on the floor).
+func _drop_top() -> void:
+	var p: Plate = held.pop_back()
+	if not is_instance_valid(p):
+		return
+	ray.remove_exception(p)
+	p.state = "loose"
+	p.freeze = false
+	p.linear_velocity = velocity + global_basis * Vector3(randf_range(-0.4, 0.4), 0.2, -0.3)
+	p.angular_velocity = Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+	get_parent().notice(Dialogue.pick("notice dropped plate"))
+
+
 func _drop_on(p: Plate, pos: Vector3) -> void:
 	p.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), pos)
 	p.state = "loose"
@@ -409,8 +463,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	Sfx.loop("footsteps", is_on_floor() and Vector2(velocity.x, velocity.z).length() > 0.5)
 
+	_stress_effects(delta)
 	for i in held.size():
-		held[i].global_transform = Transform3D(Basis(Vector3.UP, rotation.y), hold_point.global_position + Vector3.UP * i * 0.022)
+		held[i].global_transform = _held_transform(i)
 
 	_cig.visible = main.smoking > 0.0
 	_cig_smoke.emitting = _cig.visible
@@ -508,7 +563,10 @@ func _update_hint() -> void:
 		else:
 			main.set_hint("E: put it down  ·  aim at the rack in the sink")
 	elif _is_smoke_spot(thing):
-		main.set_hint("E: smoke break (stress %d%%)" % main.stress)
+		if main.stress < main.smoke_min_stress:
+			main.set_hint("Smoke break: not yet (stress %d%%, Chef says no under %d%%)" % [main.stress, main.smoke_min_stress])
+		else:
+			main.set_hint("E: smoke break (stress %d%%)" % main.stress)
 	elif rack and main.is_clean_rack(rack):
 		main.set_hint("E: grab clean plates (%d in the rack)" % rack.plates().size())
 	elif rack and rack == main.rack:

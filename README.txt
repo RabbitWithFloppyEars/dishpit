@@ -57,11 +57,16 @@ THE WORK
 
 STRESS
   Goes up (slowly) when you spray, rack, push racks, get splashed, break a plate, the pile
-  gets big, food hits the floor, a cook has to ask you for dishes, or Sarah talks to you.
-  All the amounts are at the top of main.gd (the STRESS_ numbers) if you want to tune it.
+  gets big, food hits the floor, a cook has to ask you for dishes, a ticket is missed, or
+  Sarah talks to you. All the amounts are on the Main node (the Stress group) if you want to tune it.
+  It gets to you:
+    over 50%   the screen edges pulse red, and your aim wobbles (spraying and grabbing too)
+    over 75%   your hands shake: a carried stack trembles and the top plate can slip off.
+               Sound goes muffled and your heartbeat kicks in.
   Hit 100% and you walk out.
   The ONLY way it goes down is a smoke break: out the BACK DOOR, look at the blue crate
-  by the dumpster, press E. The plates keep piling up while you're out there.
+  by the dumpster, press E. You need at least 20% stress or Chef says no.
+  The plates and tickets keep piling up while you're out there.
 
 BREAKING THINGS
   Drop a plate on the floor (or let one fall off a counter) and it shatters. Chef's cool about it.

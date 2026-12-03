@@ -20,6 +20,8 @@ LOOPS (start/stop with a short fade; the whole file loops, so bounce them loop-r
   machine            dish machine running (comes from the machine)
   footsteps          while you walk (one loop of steps)
   smoking            during your smoke break (inhale/exhale bed)
+  heartbeat          stress over 75%: fades in, louder the closer you get to 100%
+                     (everything else goes muffled at the same time)
 
 ONE-SHOTS
   pickup             grabbing a plate

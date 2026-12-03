@@ -39,11 +39,25 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 #  Hover over one to read what it does. (Changing them here sets the default.)
 # =====================================================================
 
+@export_group("Shift (4:00 PM to 10:00 PM)")
+## How long the whole shift, 4:00 to 10:00 PM, takes in real time. 600 = 10 minutes.
+@export_range(60.0, 3600.0, 10.0, "suffix:s") var shift_length := 600.0
+## After 10:00 no more dishes come in. You get this long to finish up before the shift ends anyway.
+@export_range(0.0, 600.0, 5.0, "suffix:s") var closing_grace := 90.0
+## How busy it is 4:00-5:30 (0 = dead, 1 = full rush).
+@export_range(0.0, 1.0, 0.05) var pace_slow := 0.2
+## How busy the rush is, 6:30-8:30. (5:30-6:30 builds up to it.)
+@export_range(0.0, 1.0, 0.05) var pace_rush := 1.0
+## How busy it is by 10:00 (8:30-10:00 winds down to this).
+@export_range(0.0, 1.0, 0.05) var pace_late := 0.3
+
 @export_group("Sarah")
-## Seconds between Sarah's trips with dirty plates, at the start of the shift.
-@export_range(3.0, 90.0, 0.5, "suffix:s") var sarah_gap_start := 22.0
-## Seconds between Sarah's trips once it gets busy (it shrinks toward this over the shift).
-@export_range(3.0, 90.0, 0.5, "suffix:s") var sarah_gap_min := 10.0
+## Seconds between Sarah's trips with dirty plates when it's dead.
+@export_range(3.0, 120.0, 0.5, "suffix:s") var sarah_gap_quiet := 32.0
+## Seconds between Sarah's trips in the middle of the rush.
+@export_range(3.0, 120.0, 0.5, "suffix:s") var sarah_gap_rush := 9.0
+## Plates Sarah carries per trip when it's dead / in the rush (x = dead, y = rush).
+@export var sarah_plates := Vector2(2, 6)
 ## Every Nth drop-off, Sarah traps you in a conversation.
 @export_range(1, 20) var sarah_yap_every := 4
 ## Chance a plate Sarah brings back is a (green) bread plate instead of a dinner plate.
@@ -62,10 +76,10 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 @export_range(1, 6) var joel_pan_run_at := 2
 
 @export_group("Service (tickets and cooking)")
-## Seconds between new tickets at the start of the shift.
-@export_range(2.0, 90.0, 0.5, "suffix:s") var ticket_gap_start := 20.0
-## Seconds between new tickets once it gets busy.
-@export_range(2.0, 90.0, 0.5, "suffix:s") var ticket_gap_min := 8.0
+## Seconds between new tickets when it's dead.
+@export_range(2.0, 120.0, 0.5, "suffix:s") var ticket_gap_quiet := 30.0
+## Seconds between new tickets in the middle of the rush.
+@export_range(2.0, 120.0, 0.5, "suffix:s") var ticket_gap_rush := 7.0
 ## How long it takes to cook one ticket: x = fastest, y = slowest (seconds).
 @export var cook_time := Vector2(7, 12)
 ## Chance a ticket also needs a bread plate.
@@ -117,11 +131,37 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 ## Stress per second while a cook is stuck waiting on you.
 @export_range(0.0, 5.0, 0.05) var stress_stuck := 0.25
 
+@export_group("Grade and pay")
+## You start the night with 100 grade points. A = 90+, B = 80+, C = 70+, D = 60+, below that F.
+## Points lost per second the cooks spent stuck waiting on you for pans or plates.
+@export_range(0.0, 5.0, 0.05) var grade_per_wait_second := 0.25
+## Points lost per broken plate.
+@export_range(0.0, 20.0, 0.5) var grade_per_broken := 3.0
+## Points lost per dish that came out of the machine crusty.
+@export_range(0.0, 20.0, 0.5) var grade_per_crusty := 1.0
+## Points lost per dish still dirty when the shift ends.
+@export_range(0.0, 20.0, 0.5) var grade_per_dirty_left := 2.0
+## Points lost per clean dish you didn't put up before the shift ended.
+@export_range(0.0, 20.0, 0.5) var grade_per_clean_left := 1.0
+## Points lost for every 5 pieces of food on the floor.
+@export_range(0.0, 20.0, 0.5) var grade_per_5_floor := 1.0
+## Your hourly wage (the shift is 6 hours).
+@export_range(0.0, 100.0, 0.25, "prefix:$") var hourly_wage := 15.0
+## The servers' tip-out for an average (C) night. Better grades get more, worse get less.
+@export_range(0.0, 500.0, 1.0, "prefix:$") var tip_out := 40.0
+
 @export_group("Smoke break")
 ## How long a smoke break lasts.
 @export_range(1.0, 60.0, 0.5, "suffix:s") var smoke_time := 7.0
 ## How fast stress goes DOWN per second while you smoke (the only thing that lowers it).
 @export_range(0.0, 100.0, 0.5) var stress_smoke := 14.0
+
+## Closing can't drag on longer than the grace period plus this, even if the cooks are still going.
+const CLOSING_MAX_EXTRA := 120.0
+## How much of the tip-out you get for each grade.
+const TIP_SHARE := {"A": 1.5, "B": 1.2, "C": 1.0, "D": 0.6, "F": 0.25}
+const GRADE_COLOURS := {"A": Color(0.35, 0.9, 0.45), "B": Color(0.6, 0.9, 0.35), "C": Color(0.95, 0.85, 0.3),
+	"D": Color(0.95, 0.55, 0.2), "F": Color(0.9, 0.2, 0.15)}
 
 # All dialogue lives in dialogue.txt (see dialogue.gd for how it is read).
 
@@ -152,7 +192,15 @@ var _yap_lines: Array = []
 var _yap_i := 0
 var _yap_reply := false
 var _yap_count := 0
-var _reply_i := 0                    # which of your replies to Sarah comes next
+var _reply_i := 0
+var _cooks_busy := 0                 # tickets Joel/Chef are in the middle of cooking
+var _phase := ""
+var _closing_left := 0.0             # grace period left after 10:00
+var _closing_total := 0.0            # how long we've been closed
+var _done_for := 0.0                 # how long the kitchen has been all clean during closing
+## What happened this shift, for the end screen.
+var stats := {"washed": 0, "broken": 0, "smokes": 0, "asks": 0, "wait_total": 0.0, "wait_longest": 0.0,
+	"crusty": 0, "dirty_left": 0, "clean_left": 0}                    # which of your replies to Sarah comes next
 var _crash := 0.0
 var _spot_plates: Array = []   # one stack (Array of plates, bottom first) per spot on the dirty counter
 var _elapsed := 0.0
@@ -173,7 +221,12 @@ var _stress_bar: ProgressBar
 var _stress_fill: StyleBoxFlat
 var _vignette: ColorRect
 var _over_panel: PanelContainer
-var _over_label: Label
+var _over_title: Label
+var _over_stats: Label
+var _over_grade: Label
+var _over_review: Label
+var _over_pay: Label
+var _clock_label: Label
 var _talk_panel: PanelContainer
 var _talk_name: Label
 var _talk_text: Label
@@ -244,6 +297,9 @@ func _physics_process(delta: float) -> void:
 		_check_broken()
 	if washing:
 		wash_left = max(0.0, wash_left - delta)
+	_update_shift(delta)
+	if game_over:
+		return
 	_update_stress(delta)
 	_update_hud(delta)
 
@@ -269,6 +325,49 @@ func _process(_delta: float) -> void:
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
+
+
+# ---------------- The clock ----------------
+
+## The time on the kitchen clock, in hours: 16.0 = 4:00 PM, 22.0 = 10:00 PM (goes past 22 while closing).
+func clock_hours() -> float:
+	return 16.0 + 6.0 * _elapsed / shift_length
+
+
+## "6:42 PM"
+func clock_text() -> String:
+	var mins := int(clock_hours() * 60.0)
+	var h := (mins / 60) % 12
+	return "%d:%02d %s" % [12 if h == 0 else h, mins % 60, "PM" if mins / 60 < 24 else "AM"]
+
+
+## How busy the kitchen is right now, 0 (dead) to 1 (full rush). Sarah and the tickets follow this.
+##   4:00-5:30 slow · 5:30-6:30 building · 6:30-8:30 THE RUSH · 8:30-10:00 winding down · 10:00 closed
+func pace() -> float:
+	var h := clock_hours()
+	if h < 17.5:
+		return pace_slow
+	if h < 18.5:
+		return lerp(pace_slow, pace_rush, h - 17.5)
+	if h < 20.5:
+		return pace_rush
+	if h < 22.0:
+		return lerp(pace_rush, pace_late, (h - 20.5) / 1.5)
+	return 0.0
+
+
+func phase() -> String:
+	var h := clock_hours()
+	if h < 17.5: return "slow"
+	if h < 18.5: return "picking up"
+	if h < 20.5: return "THE RUSH"
+	if h < 22.0: return "winding down"
+	return "CLOSING"
+
+
+## 10:00 PM: no more dishes come in.
+func closed() -> bool:
+	return _elapsed >= shift_length
 
 
 # ---------------- Coworkers ----------------
@@ -310,8 +409,9 @@ func _spawn_coworkers() -> void:
 ## Every 4th time, she stops to tell you about her life.
 func _sarah_loop() -> void:
 	await _wait(6.0)
-	while is_inside_tree() and not game_over:
-		var n := randi_range(2, 5)
+	while is_inside_tree() and not game_over and not closed():
+		var p := pace()
+		var n: int = clamp(roundi(lerp(sarah_plates.x, sarah_plates.y, p)) + randi_range(-1, 1), 1, 8)
 		sarah.visible = true
 		sarah.carry(n)
 		sarah.walk([DINING_DOOR, MID_KITCHEN, SARAH_DROP])
@@ -331,7 +431,7 @@ func _sarah_loop() -> void:
 		sarah.walk([MID_KITCHEN, DINING_DOOR, OUTSIDE_DINING])
 		await sarah.arrived
 		sarah.visible = false
-		await _wait(max(sarah_gap_min, sarah_gap_start - _elapsed / 15.0) * randf_range(0.8, 1.2))
+		await _wait(lerp(sarah_gap_quiet, sarah_gap_rush, pace()) * randf_range(0.8, 1.2))
 
 
 # ---------------- Service: tickets, cooking, plating ----------------
@@ -339,18 +439,19 @@ func _sarah_loop() -> void:
 ## New orders print on the ticket machine and Chef calls them out.
 func _ticket_loop() -> void:
 	await _wait(4.0)
-	while is_inside_tree() and not game_over:
+	while is_inside_tree() and not game_over and not closed():
 		tickets += 1
 		if randf() < 0.6:
 			chef_npc.say(Dialogue.pick("chef ordering"), 2.5)
 			Sfx.play("chef_order", chef_npc.global_position + Vector3.UP * 1.7)
-		await _wait(max(ticket_gap_min, ticket_gap_start - _elapsed / 12.0) * randf_range(0.7, 1.3))
+		await _wait(lerp(ticket_gap_quiet, ticket_gap_rush, pace()) * randf_range(0.7, 1.3))
 
 
 ## A cook grabs a clean pan or plate ("pan", "dinner", "bread") off the makeline.
 ## If there isn't one, they're stuck: they ask you for it and wait until you bring some.
 func _take_from_makeline(cook: Npc, kind: String) -> void:
 	var asked_at := -INF
+	var stuck_since := _elapsed
 	while makeline[kind] <= 0 and not game_over:
 		stuck[cook.display_name] = kind
 		if _elapsed - asked_at > ask_again:
@@ -360,6 +461,10 @@ func _take_from_makeline(cook: Npc, kind: String) -> void:
 				_ask_for(cook, kind)
 		await _wait(0.5)
 	stuck.erase(cook.display_name)
+	var waited := _elapsed - stuck_since
+	if waited > 0.0:
+		stats.wait_total += waited
+		stats.wait_longest = max(stats.wait_longest, waited)
 	if game_over:
 		return
 	makeline[kind] -= 1
@@ -370,6 +475,7 @@ func _ask_for(cook: Npc, kind: String) -> void:
 	var who := "chef" if cook == chef_npc else "joel"
 	say_to_you(cook, Dialogue.pick(who + " ask " + kind))
 	add_stress(stress_asked)
+	stats.asks += 1
 
 
 ## Joel cooks at the grill. Each ticket: grab a clean pan, cook, grab a clean plate,
@@ -379,9 +485,19 @@ func _joel_loop() -> void:
 	var pan_runs := 0
 	while is_inside_tree() and not game_over:
 		if tickets <= 0:
+			if closed() and dirty_pans_grill > 0 and not joel_smoking:
+				# Closing time: bring the last dirty pans over
+				var last: int = min(dirty_pans_grill, 3)
+				dirty_pans_grill -= last
+				await _joel_drop_pans(last)
+				joel.walk([Vector3(-0.6, 0, 1.6), JOEL_GRILL])
+				await joel.arrived
+				joel.face(Vector3(0, 0, 1))
+				continue
 			await _wait(1.0)
 			continue
 		tickets -= 1
+		_cooks_busy += 1
 		var bread := randf() < bread_side_chance
 		# Grab a clean pan
 		joel.walk([JOEL_MAKELINE])
@@ -409,6 +525,7 @@ func _joel_loop() -> void:
 			return
 		await _wait(1.0)
 		window += 1    # up in the window for Chef to check
+		_cooks_busy -= 1
 		if dirty_pans_grill < joel_pan_run_at:
 			joel.walk([JOEL_GRILL])
 			await joel.arrived
@@ -417,18 +534,7 @@ func _joel_loop() -> void:
 		# Pan run: grab the dirty pans off the grill and drop them wherever at the dish pit
 		var pans: int = min(dirty_pans_grill, 3)
 		dirty_pans_grill -= pans
-		joel.walk([JOEL_GRILL])
-		await joel.arrived
-		joel.carry(pans, "pan")
-		joel.walk([Vector3(-0.6, 0, 1.6), DISH_DROP])
-		await joel.arrived
-		joel.face(Vector3(0, 0, -1))
-		joel.say(Dialogue.pick("joel hot"), 1.5)
-		Sfx.play("joel_hot", joel.global_position + Vector3.UP * 1.6)
-		pan_pile += pans
-		_fill_spots(true)
-		Sfx.play("plate_down", joel.global_position + Vector3.UP)
-		joel.carry(0)
+		await _joel_drop_pans(pans)
 		pan_runs += 1
 		await _wait(1.0)
 		if pan_runs % joel_smoke_every == 0:
@@ -447,6 +553,22 @@ func _joel_loop() -> void:
 			joel.walk([Vector3(-0.6, 0, 1.6), JOEL_GRILL])
 			await joel.arrived
 		joel.face(Vector3(0, 0, 1))
+
+
+## Joel grabs dirty pans off the grill, carries them to the dish pit, yells "Hot!" and drops them wherever.
+func _joel_drop_pans(pans: int) -> void:
+	joel.walk([JOEL_GRILL])
+	await joel.arrived
+	joel.carry(pans, "pan")
+	joel.walk([Vector3(-0.6, 0, 1.6), DISH_DROP])
+	await joel.arrived
+	joel.face(Vector3(0, 0, -1))
+	joel.say(Dialogue.pick("joel hot"), 1.5)
+	Sfx.play("joel_hot", joel.global_position + Vector3.UP * 1.6)
+	pan_pile += pans
+	_fill_spots(true)
+	Sfx.play("plate_down", joel.global_position + Vector3.UP)
+	joel.carry(0)
 
 
 ## Chef runs the pass. He checks every plate Joel puts up, and cooks tickets
@@ -468,6 +590,7 @@ func _chef_loop() -> void:
 		elif tickets > 0:
 			# Cook one himself
 			tickets -= 1
+			_cooks_busy += 1
 			chef_npc.walk([CHEF_MAKELINE])
 			await chef_npc.arrived
 			chef_npc.face(Vector3(0, 0, 1))
@@ -484,6 +607,7 @@ func _chef_loop() -> void:
 			if randf() < bread_side_chance:
 				await _take_from_makeline(chef_npc, "bread")
 			chef_npc.say(Dialogue.pick("chef check ok"), 2.0)
+			_cooks_busy -= 1
 			chef_npc.walk([CHEF_PASS])
 			await chef_npc.arrived
 			chef_npc.face(Vector3(-1, 0, -0.4))
@@ -730,6 +854,7 @@ func _finish_wash(r: Rack) -> void:
 		if p.clean:   # ...but not food you didn't spray off
 			p.state = "done"
 			good += 1
+			stats.washed += 1
 		else:
 			bad += 1
 			r.remove_plate(p)
@@ -741,6 +866,7 @@ func _finish_wash(r: Rack) -> void:
 	if bad > 0:
 		notice(Dialogue.pick("notice crusty", {"n": bad}))
 		add_stress(stress_crusty * bad)
+		stats.crusty += bad
 	elif good >= 8:
 		say_to_you(chef_npc, Dialogue.pick("chef good"))
 	_try_unload_machine()
@@ -851,6 +977,7 @@ func start_smoke() -> void:
 	if smoking > 0.0:
 		return
 	smoking = smoke_time
+	stats.smokes += 1
 
 
 func stop_smoke() -> void:
@@ -858,13 +985,116 @@ func stop_smoke() -> void:
 
 
 func _meltdown() -> void:
+	_end_shift(true)
+
+
+# ---------------- The shift: clock, closing, end screen ----------------
+
+func _update_shift(delta: float) -> void:
+	var ph := phase()
+	if ph != _phase:
+		if ph == "THE RUSH":
+			say_to_you(chef_npc, Dialogue.pick("chef rush"))
+		elif ph == "CLOSING":
+			_closing_left = closing_grace
+			say_to_you(chef_npc, Dialogue.pick("chef closing"))
+		_phase = ph
+	if not closed():
+		return
+	# Closing: end when everything's washed and put up, or when the grace period runs out.
+	# The grace clock waits while the cooks finish their last tickets (that's not on you),
+	# but not if they're stuck waiting on you for dishes.
+	_closing_total += delta
+	if not line_finishing():
+		_closing_left -= delta
+	_done_for = _done_for + delta if kitchen_done() else 0.0
+	if _done_for > 2.0 or _closing_left <= 0.0 or _closing_total > closing_grace + CLOSING_MAX_EXTRA:
+		_end_shift(false)
+
+
+## The cooks are still working through their last tickets after 10:00 (and not stuck on you).
+func line_finishing() -> bool:
+	return (tickets > 0 or _cooks_busy > 0 or window > 0 or dirty_pans_grill > 0 or joel.carrying > 0) \
+		and stuck.is_empty()
+
+
+## True when there's nothing left to do: no dishes anywhere (dirty or clean-but-not-put-up),
+## nobody bringing any, and the cooks are done.
+func kitchen_done() -> bool:
+	return get_tree().get_nodes_in_group("plates").is_empty() and pile == 0 and pan_pile == 0 \
+		and dirty_pans_grill == 0 and tickets == 0 and _cooks_busy == 0 and stuck.is_empty() \
+		and sarah.carrying == 0 and joel.carrying == 0
+
+
+## The shift's over: walked out (stress hit 100) or made it to close.
+func _end_shift(walked_out: bool) -> void:
+	if game_over:
+		return
 	game_over = true
 	smoking = 0.0
+	talking = false
+	_talk_panel.visible = false
 	Sfx.stop_all()
-	Sfx.play("walkout")
-	_over_label.text = Dialogue.pick("walkout") + "\n\nPlates put up: %d\nShift length: %d:%02d\n\nPress R to clock back in" % [score, int(_elapsed) / 60, int(_elapsed) % 60]
+	if walked_out:
+		Sfx.play("walkout")
+	else:
+		Sfx.play("shift_over")
+	# Count what's left
+	for p in get_tree().get_nodes_in_group("plates"):
+		if p.clean:
+			stats.clean_left += 1
+		else:
+			stats.dirty_left += 1
+	stats.dirty_left += pile + pan_pile + dirty_pans_grill
+	var points := shift_points()
+	var grade := "-" if walked_out else grade_for(points)
+	var pay := 0.0 if walked_out else hourly_wage * 6.0
+	var tips: float = 0.0 if walked_out else tip_out * TIP_SHARE[grade]
+	var wait_mins := "%d:%02d" % [int(stats.wait_total) / 60, int(stats.wait_total) % 60]
+	_over_title.text = Dialogue.pick("walkout") if walked_out else "SHIFT OVER  ·  DAY 1"
+	_over_stats.text = "\n".join([
+		("Walked out at %s" if walked_out else "Clocked out at %s") % clock_text(),
+		"Dishes washed: %d" % stats.washed,
+		"Plates put up on the makeline: %d" % score,
+		"Cooks had to ask you for dishes: %d times" % stats.asks,
+		"Cooks waiting on you: %s total, longest %d s" % [wait_mins, int(stats.wait_longest)],
+		"Plates broken: %d" % stats.broken,
+		"Came out crusty: %d" % stats.crusty,
+		"Smoke breaks: %d" % stats.smokes,
+		"Left dirty at close: %d   ·   clean but not put up: %d" % [stats.dirty_left, stats.clean_left],
+	])
+	if walked_out:
+		_over_grade.text = "WALKED OUT"
+		_over_grade.add_theme_color_override("font_color", Color(0.9, 0.2, 0.15))
+		_over_pay.text = "Shift failed. No pay.\nPress R to try Day 1 again."
+	else:
+		_over_grade.text = grade
+		_over_grade.add_theme_color_override("font_color", GRADE_COLOURS[grade])
+		_over_pay.text = "Pay: $%.2f   ·   Tip-out: $%.2f   ·   Total: $%.2f\nPress R to work Day 1 again." % [pay, tips, pay + tips]
+	var review := Dialogue.pick("chef review walkout" if walked_out else "chef review " + grade.to_lower())
+	_over_review.text = "CHEF: \"%s\"" % review
 	_over_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Grade points out of 100. Everything that went wrong takes some off (see the Grade settings).
+func shift_points() -> float:
+	var pts := 100.0
+	pts -= stats.wait_total * grade_per_wait_second
+	pts -= stats.broken * grade_per_broken
+	pts -= stats.crusty * grade_per_crusty
+	pts -= stats.dirty_left * grade_per_dirty_left
+	pts -= stats.clean_left * grade_per_clean_left
+	pts -= floor(floor_food / 5.0) * grade_per_5_floor
+	return clamp(pts, 0.0, 100.0)
+
+
+func grade_for(points: float) -> String:
+	if points >= 90.0: return "A"
+	if points >= 80.0: return "B"
+	if points >= 70.0: return "C"
+	if points >= 60.0: return "D"
+	return "F"
 
 
 # ---------------- Broken plates ----------------
@@ -907,6 +1137,7 @@ func shatter(p: Plate) -> void:
 	if not Sfx.play("break", at):
 		_crash = 0.9   # built-in crash if no break file
 	say_to_you(chef_npc, Dialogue.pick("chef broke"))
+	stats.broken += 1
 	add_stress(stress_break)
 
 
@@ -1027,6 +1258,8 @@ func _build_hud() -> void:
 	sbox.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	sbox.position += Vector2(-20, 16)
 	sbox.custom_minimum_size = Vector2(260, 0)
+	_clock_label = _big_label(sbox, 30)
+	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var sl := _big_label(sbox, 20)
 	sl.text = "Stress"
 	_stress_bar = ProgressBar.new()
@@ -1102,12 +1335,27 @@ func _build_hud() -> void:
 	_over_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_over_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_over_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_over_label = Label.new()
-	_over_label.add_theme_font_size_override("font_size", 26)
-	_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_over_panel.add_child(_over_label)
+	var ob := VBoxContainer.new()
+	ob.add_theme_constant_override("separation", 14)
+	_over_panel.add_child(ob)
+	_over_title = _end_label(ob, 34, Color(1, 0.85, 0.5))
+	_over_stats = _end_label(ob, 21, Color(0.92, 0.92, 0.9))
+	_over_grade = _end_label(ob, 96, Color.WHITE)
+	_over_review = _end_label(ob, 22, Color(0.85, 0.8, 1.0))
+	_over_pay = _end_label(ob, 22, Color(0.75, 1.0, 0.75))
 	_over_panel.visible = false
 	hud.add_child(_over_panel)
+
+
+func _end_label(parent: Node, size: int, colour: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", colour)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.x = 700
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(l)
+	return l
 
 
 func _panel(colour: Color) -> PanelContainer:
@@ -1133,6 +1381,15 @@ func _big_label(parent: Node, size: int) -> Label:
 
 func _update_hud(delta: float) -> void:
 	_score_label.text = "Plates put up: %d" % score
+	var ph := phase()
+	if closed():
+		if line_finishing():
+			_clock_label.text = "%s  ·  CLOSING (line finishing up)" % clock_text()
+		else:
+			_clock_label.text = "%s  ·  CLOSING (%d s)" % [clock_text(), ceil(max(0.0, _closing_left))]
+	else:
+		_clock_label.text = "%s  ·  %s" % [clock_text(), ph]
+	_clock_label.add_theme_color_override("font_color", Color(1, 0.45, 0.3) if ph == "THE RUSH" or closed() else Color.WHITE)
 	var waiting := dirty_waiting()
 	_pile_label.text = "Dirty plates waiting: %d" % waiting
 	_pile_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if waiting >= 12 else Color.WHITE)

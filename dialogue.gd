@@ -14,7 +14,8 @@ const PATH := "res://dialogue.txt"
 const REQUIRED := [
 	"chef catchphrase", "chef start", "chef ordering", "chef check ok", "chef check fix", "chef idle",
 	"chef ask pan", "chef ask dinner", "chef ask bread", "chef rib smoking", "chef rib",
-	"chef good", "chef broke", "chef dirty makeline", "chef talk",
+	"chef good", "chef broke", "chef dirty makeline", "chef talk", "chef rush", "chef closing",
+	"chef review a", "chef review b", "chef review c", "chef review d", "chef review f", "chef review walkout",
 	"joel catchphrase", "joel hot", "joel ask pan", "joel ask dinner", "joel ask bread",
 	"joel rib smoking", "joel rib",
 	"sarah catchphrase", "sarah filler", "sarah story",

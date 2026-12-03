@@ -43,6 +43,11 @@ At the end, say plainly what changed and what to try by hand.
   "Uh-huh / Okay / Right / That bitch / She said that?".
 - Joel (line cook, says "sup homie"): black flatbill, red hair, mustache, tattoos, black tee, jeans,
   green apron. Cooks tickets, brings dirty pans; smoke break every 5th pan run.
+- The shift: 4:00-10:00 PM clock (`shift_length` real seconds), pace curve slow → building → RUSH
+  (6:30-8:30) → winding down drives Sarah's trips/plates and tickets (`pace()`). At 10:00 (`closed()`)
+  nothing new comes in; the shift ends when `kitchen_done()` or the closing grace runs out (grace waits
+  while the cooks finish their last tickets). End screen: stats, grade A-F, pay, tip-out, Chef review.
+  Walk-out reuses it (no pay). R restarts. Stats live in `stats`.
 - Stress should fill slowly (owner said it was too fast). Keep rates gentle.
 - Dirty plates stack on the DIRTY counter by kind (white on white, green on green, pans on pans),
   up to `STACK_MAX` high. Grabbing a stack takes the top plate.

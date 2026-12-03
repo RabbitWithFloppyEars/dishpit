@@ -30,7 +30,16 @@ SERVICE
   "Joel needs PANS!", and your stress creeps up until you bring some.
   If the dirty pile is big AND someone's stuck, they give you shit about smoke breaks.
 
-THE SHIFT
+THE NIGHT
+  One shift = 4:00 PM to 10:00 PM (about 10 real minutes). The clock is top right.
+    4:00-5:30 slow · 5:30-6:30 picking up · 6:30-8:30 THE RUSH · 8:30-10:00 winding down.
+  At 10:00 the doors lock: no more dishes come in. Finish what's left (the clock waits while the
+  cooks finish their last tickets) and the shift ends by itself once everything's washed and put
+  up, or when the closing time runs out. Then you get your stats, a grade (A-F), your pay and
+  tip-out, and Chef's review of your night. Stress hits 100% = you walk out: no pay, try again.
+  Press R on either screen to start the shift again.
+
+THE WORK
   1. Grab dirty plates from the DIRTY counter (they come in stacks: white, green, pans), stand them up in the rack on the sink bars.
   2. Spray the rack. Food falls through the bars into the sink trap. Butter is stubborn.
   3. Aim at the rack and press E to slide it across into the MACHINE.

@@ -175,9 +175,45 @@ Each milestone should leave the game playable. Test headless as described in CLA
   >   Your replies to Sarah now cycle in order, as section 2 says. The makeline starts with 12 pans.)
   > - Meal names on dirty plates ("Spaghetti carnage") are still in `plate.gd`, because they're tied to
   >   which food appears on the plate. Say if you want them in the dialogue file too.
-- [ ] **2. The shift**
+- [x] **2. The shift**
   Clock 4:00–10:00, pace curve, close + grace period, end-of-shift screen with stats and grade,
   walk-out screen reuse, restart. Day 1 only.
+
+  > **Done.** What I built:
+  > - **Clock**: top right, 4:00 PM → 10:00 PM over 10 real minutes, showing the part of the night
+  >   ("slow", "picking up", "THE RUSH" in orange, "winding down", "CLOSING").
+  > - **Pace curve**: Sarah's trips, how many plates she carries, and the tickets all follow it. In a
+  >   test shift she brought about 10 plates in the slow part, 15 while it picked up, 62 in the rush and
+  >   28 winding down. Chef calls out when the rush starts and when the doors lock.
+  > - **Close**: at 10:00 Sarah and the tickets stop. The cooks finish their last tickets and Joel
+  >   brings over his last pans. The shift ends 2 s after everything's washed and put up, or when the
+  >   90 s closing time runs out. That countdown waits while the cooks are still finishing (not your
+  >   fault), unless they're stuck waiting on you. It can never run more than 2 minutes past the grace.
+  > - **End screen**: time you clocked out, dishes washed, plates put up, times the cooks asked, how
+  >   long they waited (total and longest), broken, crusty, smoke breaks, dirty/clean left at close,
+  >   grade A–F, Chef's review, pay ($15/hr × 6) and tip-out ($40 for a C, more or less by grade).
+  >   Walking out uses the same screen: "WALKED OUT", no pay. R starts the shift again.
+  > - **Grade**: you start at 100 points and lose some for cook wait time, breaks, crusty dishes, dishes
+  >   left at close and food on the floor. A = 90+, B = 80+, C = 70+, D = 60+.
+  > - **New Inspector settings** on Main: "Shift" (shift length, closing time, how busy each part is),
+  >   Sarah's and the tickets' gaps for dead vs rush, and "Grade and pay" (every penalty, wage, tip-out).
+  > - New dialogue lists: `[chef rush]`, `[chef closing]`, `[chef review a]` … `[chef review f]`,
+  >   `[chef review walkout]`. I wrote placeholder lines, so rewrite them.
+  > - New sound name: `shift_over` (end screen).
+  >
+  > **Try by hand:**
+  > - Play a whole shift. Does the rush feel like a rush? Is 6:30–8:30 too much or too little?
+  > - At close, finish everything and check the shift ends by itself.
+  > - Walk out on purpose (set Stress Spray very high on Main) and press R.
+  > - To test quickly, set **Shift Length** on Main to 120 (a 2-minute shift).
+  >
+  > **Still rough / for later:**
+  > - "Requests filled / missed" isn't on the end screen yet, because requests come in milestone 3. For
+  >   now it shows how often the cooks had to ask you and how long they waited.
+  > - In the rush the cooks fall behind (up to about 11 tickets waiting). That doesn't hurt you, but it
+  >   means they keep cooking after 10:00.
+  > - Pay and tips aren't saved anywhere yet. That's milestone 5 (days and money).
+  > - The grade numbers are first guesses and all live under "Grade and pay" on Main.
 - [ ] **3. Requests**
   Ticket rail HUD, requests from Chef/Joel tied to dish types and the pace curve, fill by putting
   dishes up, tips / penalties, stats on the end screen.

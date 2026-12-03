@@ -33,6 +33,7 @@ ONE-SHOTS
   splash             spraying yourself in the face
   lighter            lighting a cigarette (you, or Joel out back)
   walkout            when you rage-quit (game over)
+  shift_over         you made it to close: end-of-shift screen
 
 VOICES (come from the character, so they get quieter when far away)
   sarah_omg          Sarah's "omg"

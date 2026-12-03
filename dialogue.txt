@@ -113,6 +113,42 @@ You're doing great. Keep 'em coming.
 Can't talk, four tickets up. Love you though.
 Hands! ...oh, not you. You're good.
 
+# When the rush starts (6:30)
+[chef rush]
+Here we go, here we go! Rush is on, buddy!
+Six-thirty. Hold on to something.
+
+# 10:00, doors locked. No more dishes coming, finish up.
+[chef closing]
+Doors are locked! Finish what you got and we're out.
+That's it, we're closed. Bring it home, buddy.
+
+# Chef's review of your night on the end screen, one list per grade.
+[chef review a]
+Best night I've had in years. You're a machine.
+Honestly? Never had the line run that smooth. Thank you.
+
+[chef review b]
+Good night, buddy. Couple hiccups, but we got the food out.
+Solid. Come back tomorrow, same energy.
+
+[chef review c]
+We survived. That's what matters. Get some sleep.
+Not bad, not great. We'll get 'em tomorrow.
+
+[chef review d]
+Rough one, huh? Don't worry, everyone has those.
+We were plating on cutting boards for a minute there. It happens.
+
+[chef review f]
+Hey. Go home, drink some water. Tomorrow's a new day.
+...I'm not mad. I'm just tired. Go home, buddy.
+
+# When you walk out (stress hit 100)
+[chef review walkout]
+Huh. He just... left. Joel, you're on dish.
+Did the dishwasher just throw his apron in the dumpster?
+
 # ---------------------------------------------------------------------
 #  JOEL  -  line cook. Doesn't care.
 # ---------------------------------------------------------------------

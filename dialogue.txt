@@ -1,0 +1,250 @@
+# =====================================================================
+#   DISH PIT  -  ALL THE DIALOGUE
+# =====================================================================
+#
+# HOW THIS FILE WORKS
+#   * Lines starting with #  are notes for you. The game ignores them.
+#   * [name in brackets] starts a list. Every line under it is one thing
+#     that can be said. The game picks one at random each time.
+#   * Add a line = more variety. Delete a line = it's gone. Easy.
+#   * Don't rename the [names] - the game looks them up by name.
+#     (If one goes missing, the game prints a warning and says "..." instead.)
+#   * Blank lines don't matter. Spacing at the start/end of a line is ignored.
+#   * {n} gets swapped for a number (only where it says so).
+#
+#   SARAH'S STORIES are different: each [sarah story] is ONE whole
+#   conversation, said in order, top to bottom. Add a new [sarah story]
+#   block to give her a new story.
+#
+# After editing: save, go back to Godot, press F5.
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+#  CHEF  -  runs the pass. Nice to you. Cares about getting food out.
+# ---------------------------------------------------------------------
+
+# His catchphrase (speech bubble when nothing else is set)
+[chef catchphrase]
+Get back to work.
+
+# Start of shift
+[chef start]
+Hey! Good to have you tonight.
+Big night, buddy. Keep the plates coming and we're golden.
+
+# Calling a new ticket
+[chef ordering]
+Ordering! Two burgers, one salmon!
+Ordering! Table twelve, three wings, one pasta!
+Ordering, six-top! Let's go!
+Fire table four!
+Ordering! Brunch for two, eggs over!
+Ordering! One fried rice, extra egg!
+
+# Checks Joel's plate: it's good
+[chef check ok]
+Beautiful. Hands!
+Perfect. Sending it.
+Nice, Joel.
+That's the one. Hands please!
+
+# Checks Joel's plate: needs a fix
+[chef check fix]
+Wipe that rim, Joel.
+More sauce. Come on, man.
+Joel. Garnish.
+That's for six, not twelve. ...Fine, send it.
+
+# Talking to the line when it's quiet
+[chef idle]
+Hands please!
+Where's my fries on twelve?
+Behind!
+Corner!
+Heard!
+How long on that burger?
+
+# Ask for pans
+[chef ask pan]
+Hey, could I get some pans when you get a sec?
+Pans when you can, my friend. I'm stuck.
+
+# Ask for plates
+[chef ask dinner]
+Hey buddy, I'm out of plates! Need a few up here.
+Plates when you get a chance! Food's dying in the window.
+
+# Ask for bread plates
+[chef ask bread]
+Couple bread plates when you can?
+Need a bread plate, buddy!
+
+# Rib you: you're on a smoke break and the makeline's empty
+[chef rib smoking]
+You on another smoke break? Makeline's empty, buddy!
+Dishes first, cigarette after, buddy!
+Smoke break NOW? Look at that pile, man.
+
+# Rib you: pile's big and the makeline's empty
+[chef rib]
+You sneaking smoke breaks back there? Makeline's empty!
+Did you go out back again? Line's dry, buddy.
+
+# Good rack
+[chef good]
+Look at that rack. You're a legend.
+Beautiful. Thank you!
+
+# Broke a plate
+[chef broke]
+Eh, happens. Watch your feet.
+Don't worry about it, we got more.
+You good? Okay. Grab a broom later.
+
+# Dirty plate on makeline
+[chef dirty makeline]
+Ah, that one's still got food on it, buddy. Run it again?
+
+# You talk to him
+[chef talk]
+Hey man! Need anything?
+You're doing great. Keep 'em coming.
+Can't talk, four tickets up. Love you though.
+Hands! ...oh, not you. You're good.
+
+# ---------------------------------------------------------------------
+#  JOEL  -  line cook. Doesn't care.
+# ---------------------------------------------------------------------
+
+# Says this when you walk up and press E on him
+[joel catchphrase]
+sup homie
+
+# Dropping dirty pans on the dish counter
+[joel hot]
+Hot!
+
+# Ask for pans
+[joel ask pan]
+Homie, I'm outta pans!
+Pans, homie. I got nothing to cook in.
+
+# Ask for plates
+[joel ask dinner]
+Yo, I need plates, homie!
+No plates up here, bro.
+
+# Ask for bread plates
+[joel ask bread]
+Need bread plates, homie.
+
+# Rib you: you're on a smoke break and the makeline's empty
+[joel rib smoking]
+Yo you smokin' without me? Makeline's dry, bro.
+Homie's out back and I'm cookin' in my hand.
+
+# Rib you: pile's big and the makeline's empty
+[joel rib]
+You been smokin'? We got nothin' up here, bro.
+Homie, where you been? Makeline's dry.
+
+# ---------------------------------------------------------------------
+#  SARAH  -  server. Annoying. At least she stacks.
+# ---------------------------------------------------------------------
+
+# Dropping off plates / when you press E on her
+[sarah catchphrase]
+omg
+
+# Her speech bubble while she's telling a story (mixed with her catchphrase)
+[sarah filler]
+...
+
+# Her stories. Every 4th drop-off she traps you and tells you one.
+# One [sarah story] = one conversation, in order.
+
+[sarah story]
+Okay so you know Brittany? From patio?
+She told Marcus I took her six-top. Which. I did. But she was in the bathroom for like twenty minutes.
+And THEN she asks me to cover her Sunday.
+Like girl, I have brunch Sunday. Bottomless.
+Anyway I said yes. I'm so mad.
+
+[sarah story]
+Table nine asked if the salmon was ethically sourced.
+I said yes. I have no idea.
+Then they asked where from. I said 'the ocean.'
+He tipped eleven percent. ELEVEN.
+Who picks eleven? That's not a number people pick.
+
+[sarah story]
+My roommate's cat keeps sitting in my closet.
+Only my closet. Not hers.
+My aunt says cats can see auras.
+So basically my aura is closet-coded.
+I'm getting a crystal for it. Rose quartz probably.
+
+[sarah story]
+Okay don't tell anyone but Tyler texted me.
+'hey stranger.' At 1 AM. On a TUESDAY.
+I left him on read for six hours, which is huge for me.
+Then I sent him a four minute voice memo.
+It was mostly about Brittany, honestly.
+
+[sarah story]
+Mercury's in retrograde, did you know that?
+That's why the POS ate my whole ticket for table four.
+Kevin says it's because I hit void instead of send.
+But like. Why would void be RIGHT next to send.
+Mercury. That's why.
+
+[sarah story]
+I'm thinking about getting bangs.
+Everyone says don't get bangs. Which is exactly why I want bangs.
+Brittany got bangs last year and she looked like a Lego.
+Not in a bad way. Okay, in a bad way.
+Anyway I'm getting bangs Thursday.
+
+[sarah story]
+This lady wanted her well-done steak 'pink in the middle.'
+I told Joel and he stared at the wall for a full minute.
+Then he said 'sup homie' to the steak.
+I think he's going through something.
+She sent it back anyway. Too pink.
+
+# ---------------------------------------------------------------------
+#  YOU
+# ---------------------------------------------------------------------
+
+# What you say back while Sarah's talking
+[you reply]
+Uh-huh.
+Okay.
+Right.
+That bitch.
+She said that?
+
+# Things you notice yourself (shown at the top of the screen, nobody's talking)
+[notice machine busy]
+Machine's still running.
+
+[notice clean counter full]
+Clean counter's full. Unload a rack first.
+
+[notice machine blocked]
+Clean counter's full. Unload a rack so the machine can empty.
+
+[notice rack full]
+Rack's full. Push it into the machine.
+
+[notice clean plates]
+Those are clean. They go on the MAKELINE.
+
+# Plates that came out of the machine still dirty. {n} = how many
+[notice crusty]
+{n} came out crusty. Back on the pile. (Spray 'em better first.)
+
+# Game over screen, first line (the stats are added underneath)
+[walkout]
+You threw your apron in the dumpster and walked out.

@@ -2,10 +2,16 @@
 
 First-person dishwasher simulator in **Godot 4.7, GDScript**. The owner worked as a real dishwasher;
 the game is built from his experience and a video of his old job. Tone: realistic workflow, funny.
-The owner is not a programmer — explain changes in plain language and keep code readable, with tuning
-numbers as named constants near the top of each file.
+The owner is not a programmer — explain changes in plain language and keep code readable. Tuning numbers
+the owner might tweak are `@export` vars (with `@export_group`, `@export_range` and a `##` tooltip) at the
+top of `main.gd` / `player.gd`, so they show in the Inspector. Fixed level positions stay `const`.
+The owner's plan is in `DESIGN.md`: build one milestone per session, tick it and add a note.
 
 ## Files
+- `dialogue.txt` – ALL dialogue (owner writes it). `[list name]` + one line each; each `[sarah story]` block is
+  one conversation in order; `{n}` placeholders. Never hard-code spoken text in scripts: add a list here,
+  add its name to `Dialogue.REQUIRED`, and use `Dialogue.pick("name")` / `Dialogue.story("name")`.
+- `dialogue.gd` – `class_name Dialogue`, static loader for dialogue.txt (warns on missing lists, says "...").
 - `main.tscn` – the level (kitchen, dish table, machine, makeline, grill, alley). Built from CSG shapes.
 - `main.gd` – the shift: Sarah/Joel/Chef routines (coroutines with `await`), tickets/cooking/plating,
   rack → machine → clean counter queue, makeline, stress, smoke breaks, breakage, food cleanup, HUD, Sarah's forced conversations.

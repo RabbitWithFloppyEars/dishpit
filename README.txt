@@ -50,10 +50,20 @@ STRESS
 BREAKING THINGS
   Drop a plate on the floor (or let one fall off a counter) and it shatters. Chef's cool about it.
 
+CHANGING THINGS YOURSELF
+  Dialogue: open dialogue.txt (double-click it in Godot's FileSystem panel). Every line anyone
+    says is in there. Instructions are at the top of the file.
+  Numbers: click the Main node (or the Player node) in the Scene panel. All the tuning shows up
+    in the Inspector on the right, in groups: Sarah, Joel, Service, Dish machine, Stress, Smoke
+    break / Moving, Sprayer. Hover over any setting to see what it does. Drag the slider, press F5.
+    To go back to the default, click the little circle-arrow next to the setting.
+
 FILES
+  dialogue.txt  ALL the dialogue. Yours to write.
+  dialogue.gd   reads dialogue.txt (you shouldn't need to touch it)
   main.tscn   the kitchen, dish pit, makeline, grill, alley
-  main.gd     the shift: Sarah & Joel's routines, machine, makeline, stress, HUD
-  player.gd   you: walking, carrying, racking, spraying, smoking. Tuning at the top.
+  main.gd     the shift: Sarah, Joel & Chef, tickets, machine, makeline, stress, HUD
+  player.gd   you: walking, carrying, racking, spraying, smoking
   npc.gd      coworkers: walking, carrying plates, speech bubbles
   rack.gd     the peg rack
   plate.gd    dinner and bread plates, meals, sauce

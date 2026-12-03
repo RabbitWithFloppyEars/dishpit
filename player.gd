@@ -2,17 +2,34 @@ extends CharacterBody3D
 ## First-person dishwasher.
 ## WASD move · mouse look · E to grab / rack / push / put up / talk / smoke · hold left click to spray.
 
-# --- Tweak these to change how it feels ---
-const WALK_SPEED := 2.6
-const MOUSE_SENSITIVITY := 0.0025
-const REACH := 2.0               # how far you can grab and place things
-const SPRAY_RANGE := 1.8         # how far the water reaches
-const SPRAY_CONE_DEG := 10.0     # how wide the stream is
-const SPRAY_BREAK := 1.0         # how fast food breaks loose (1 = 1 toughness per second)
-const SPRAY_RINSE := 0.7         # how fast sauce rinses off
-const SPRAY_PUSH := 0.6          # push on food that's already flying
-const SPLASH_CHANCE := 0.15      # spraying a plate dead-on up close splashes your face
-const MAX_STACK := 8             # clean plates you can carry at once
+# =====================================================================
+#  TUNING - click the Player node in Godot and look in the Inspector.
+#  Hover over a setting to read what it does.
+# =====================================================================
+
+@export_group("Moving")
+## How fast you walk.
+@export_range(0.5, 8.0, 0.1, "suffix:m/s") var walk_speed := 2.6
+## How fast the mouse turns your head.
+@export_range(0.0005, 0.01, 0.0001) var mouse_sensitivity := 0.0025
+## How far you can grab and place things.
+@export_range(0.5, 5.0, 0.1, "suffix:m") var reach := 2.0
+## Clean plates you can carry at once.
+@export_range(1, 20) var max_stack := 8
+
+@export_group("Sprayer")
+## How far the water reaches.
+@export_range(0.3, 5.0, 0.1, "suffix:m") var spray_range := 1.8
+## How wide the stream is.
+@export_range(1.0, 45.0, 0.5, "suffix:°") var spray_cone_deg := 10.0
+## How fast food breaks loose (1 = knocks off 1 toughness per second).
+@export_range(0.1, 5.0, 0.05) var spray_break := 1.0
+## How fast sauce rinses off.
+@export_range(0.1, 5.0, 0.05) var spray_rinse := 0.7
+## How hard the water pushes food that's already flying.
+@export_range(0.0, 3.0, 0.05) var spray_push := 0.6
+## Chance of splashing your own face when you spray a plate dead-on up close.
+@export_range(0.0, 1.0, 0.01) var splash_chance := 0.15
 
 var head: Node3D
 var camera: Camera3D
@@ -54,7 +71,7 @@ func _ready() -> void:
 	head.add_child(camera)
 
 	ray = RayCast3D.new()
-	ray.target_position = Vector3(0, 0, -REACH)
+	ray.target_position = Vector3(0, 0, -reach)
 	ray.collision_mask = 1 | 2 | 4   # 2 = racks, 3 = coworkers
 	ray.add_exception(self)
 	camera.add_child(ray)
@@ -242,8 +259,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
-		head.rotate_x(-event.relative.y * MOUSE_SENSITIVITY)
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		head.rotate_x(-event.relative.y * mouse_sensitivity)
 		head.rotation.x = clamp(head.rotation.x, deg_to_rad(-85), deg_to_rad(80))
 	if event.is_action_pressed("interact"):
 		_interact()
@@ -291,7 +308,7 @@ func _interact() -> void:
 
 	if thing is Npc:
 		if thing == main.chef_npc:
-			thing.say(main.CHEF_LINES.talk.pick_random())
+			thing.say(Dialogue.pick("chef talk"))
 		else:
 			thing.say()
 		return
@@ -310,19 +327,19 @@ func _interact() -> void:
 					_drop_on(p, point + Vector3(0, 0.05, -0.15))
 			_release_all()
 		elif rack and main.is_clean_rack(rack) and clean_stack:
-			if held.size() < MAX_STACK:
+			if held.size() < max_stack:
 				_pick(thing if thing is Plate else rack.plates()[0])   # one more on the stack
 			else:
 				main.set_hint("Hands full!")
 		elif rack and rack == main.rack and not clean_stack:
 			if rack.add_plate(held[0], point):
 				Sfx.play("rack")
-				main.add_stress(main.STRESS_RACK)
+				main.add_stress(main.stress_rack)
 				_release_all()
 			else:
-				main.notice("Rack's full. Push it into the machine.")
+				main.notice(Dialogue.pick("notice rack full"))
 		elif rack and rack == main.rack and clean_stack:
-			main.notice("Those are clean. They go on the MAKELINE.")
+			main.notice(Dialogue.pick("notice clean plates"))
 		elif thing and point.y < 0.2:
 			# Aimed at the floor: you just let go. Gravity takes it from here.
 			for p in held:
@@ -387,8 +404,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	var input := Vector2.ZERO if frozen else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
-	velocity.x = dir.x * WALK_SPEED
-	velocity.z = dir.z * WALK_SPEED
+	velocity.x = dir.x * walk_speed
+	velocity.z = dir.z * walk_speed
 	move_and_slide()
 	Sfx.loop("footsteps", is_on_floor() and Vector2(velocity.x, velocity.z).length() > 0.5)
 
@@ -414,7 +431,7 @@ func _spray(delta: float, frozen := false) -> void:
 
 	var origin := camera.global_position
 	var fwd := -camera.global_basis.z
-	var cone := deg_to_rad(SPRAY_CONE_DEG)
+	var cone := deg_to_rad(spray_cone_deg)
 	var cos_cone := cos(cone)
 
 	for p in get_tree().get_nodes_in_group("plates"):
@@ -423,7 +440,7 @@ func _spray(delta: float, frozen := false) -> void:
 			continue
 		var to_plate := plate.global_position - origin
 		var dist := to_plate.length()
-		if dist > SPRAY_RANGE + plate.radius:
+		if dist > spray_range + plate.radius:
 			continue
 		# Sauce: rinses if the stream lands anywhere on the plate.
 		# Hitting the face of the plate works better than hitting its edge.
@@ -431,26 +448,26 @@ func _spray(delta: float, frozen := false) -> void:
 		if off_angle < cone + atan(plate.radius / dist) * 0.9:
 			var normal := plate.global_basis.y
 			var facing: float = max(0.35, abs(normal.dot(fwd)))
-			plate.rinse(SPRAY_RINSE * facing * delta)
-			if normal.dot(-fwd) > 0.9 and dist < 1.1 and _splash_cooldown <= 0.0 and randf() < SPLASH_CHANCE:
+			plate.rinse(spray_rinse * facing * delta)
+			if normal.dot(-fwd) > 0.9 and dist < 1.1 and _splash_cooldown <= 0.0 and randf() < splash_chance:
 				_splash_cooldown = 0.4
 				get_parent().splash()
 		# Food stuck on the plate
 		for mi in plate.chunks.duplicate():
 			var v: Vector3 = mi.global_position - origin
-			if v.length() > SPRAY_RANGE:
+			if v.length() > spray_range:
 				continue
 			var aim := v.normalized().dot(fwd)
 			if aim > cos_cone:
 				var centred: float = inverse_lerp(cos_cone, 1.0, aim)
-				plate.blast(mi, SPRAY_BREAK * (0.6 + centred) * delta, fwd)
+				plate.blast(mi, spray_break * (0.6 + centred) * delta, fwd)
 
 	# Food already flying: keep pushing it along the stream
 	for f in get_tree().get_nodes_in_group("food"):
 		var v: Vector3 = f.global_position - origin
-		if v.length() < SPRAY_RANGE and v.normalized().dot(fwd) > cos_cone:
+		if v.length() < spray_range and v.normalized().dot(fwd) > cos_cone:
 			f.sleeping = false
-			f.apply_central_force(fwd * SPRAY_PUSH)
+			f.apply_central_force(fwd * spray_push)
 
 
 func _process(_delta: float) -> void:
@@ -481,7 +498,7 @@ func _update_hint() -> void:
 		if _is_makeline(thing):
 			main.set_hint("E: put %d plate%s up on the makeline" % [held.size(), "" if held.size() == 1 else "s"])
 		elif rack and main.is_clean_rack(rack) and clean:
-			main.set_hint("E: grab another (%d/%d)" % [held.size(), MAX_STACK])
+			main.set_hint("E: grab another (%d/%d)" % [held.size(), max_stack])
 		elif rack and rack == main.rack and not clean:
 			main.set_hint("E: put it in the rack")
 		elif clean:

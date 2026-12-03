@@ -144,11 +144,39 @@ Lighting pass for a warm, greasy, late-night feel.
 Each milestone should leave the game playable. Test headless as described in CLAUDE.md
 (import check + a scripted test). Note anything the owner should try by hand.
 
-- [ ] **1. Dialogue file + tuning in the editor**
+- [x] **1. Dialogue file + tuning in the editor**
   Move ALL dialogue (Chef lines, Sarah's stories, replies, catchphrases) into one easy-to-edit file
   `dialogue.json` (or `dialogue.gd` if simpler) with comments explaining the format. Convert tuning
   constants that the owner would want to tweak (stress rates, spray strength, Sarah yap frequency,
   smoke time, timings) into `@export` variables grouped in the Inspector on the Main / Player nodes.
+
+  > **Done.** What I built:
+  > - **`dialogue.txt`**: every line anyone says (Chef, Joel, Sarah's 7 stories, your replies,
+  >   catchphrases, "Hot!", the notices, the walk-out line). It's plain text, not JSON: `[list name]`
+  >   then one line per row, and `#` comments explaining it at the top. You don't need quotes or commas,
+  >   so there's nothing to break. Each `[sarah story]` block is one conversation, said in order. I checked
+  >   that all 102 old lines moved over word for word. `dialogue.gd` reads it. If a list goes missing,
+  >   Godot's Output panel warns you and the character says "..." instead of crashing.
+  > - **Inspector tuning**: click **Main** to see 36 settings in groups: Sarah, Joel, Service, Dish machine,
+  >   Stress, Smoke break. Click **Player** to see 10 more: Moving, Sprayer. Each one has a slider and a
+  >   tooltip. Fixed positions in the level stay in code.
+  >
+  > **Try by hand:**
+  > - Open `dialogue.txt` in Godot, change a Chef line or add a `[sarah story]`, press F5, and check you see it.
+  > - Delete a `[name]` line on purpose and check the warning appears in Output.
+  > - Click Main, drag **Stress spray** up and **Smoke time** down, and play. Hover a few settings to check
+  >   the tooltips read well.
+  >
+  > **Still rough / for later:**
+  > - Godot leaves `.txt` files out of exported games unless you tell it to include them. At milestone 11
+  >   (export preset), add `*.txt` to the export's "Filters to export non-resource files", or the shipped
+  >   game will be silent.
+  > - Section 2 says Chef yells when a plate breaks, but you asked last session for a nice Chef, so his
+  >   `[chef broke]` lines are kind ("Eh, happens."). I didn't change that. If you want him to yell,
+  >   just rewrite those lines.
+  > - Section 2 says your replies to Sarah "cycle". They're still picked at random, the same as before.
+  > - Meal names on dirty plates ("Spaghetti carnage") are still in `plate.gd`, because they're tied to
+  >   which food appears on the plate. Say if you want them in the dialogue file too.
 - [ ] **2. The shift**
   Clock 4:00–10:00, pace curve, close + grace period, end-of-shift screen with stats and grade,
   walk-out screen reuse, restart. Day 1 only.

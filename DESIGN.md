@@ -1,0 +1,175 @@
+# DISH PIT — Design Document
+
+The plan for turning the prototype into a complete game. Claude Code: read this whole file and
+CLAUDE.md before starting. Build the **first unchecked milestone** at the bottom, test it, tick its
+box (`[x]`), and add a short note under it saying what you built and anything left rough.
+One milestone per session. Don't skip ahead, and don't rewrite working systems unless the milestone
+says to.
+
+---
+
+## 1. The pitch
+
+A first-person dish pit survival game, made by someone who actually worked the job.
+You're the dishwasher at a busy restaurant. Each **shift** is one dinner service: a slow open, a
+brutal rush, then close. Keep the kitchen stocked with clean dishes, survive your coworkers, don't
+lose your mind. Get paid, pay rent, come back tomorrow. Funny, but the pressure is real.
+
+What should make it fun (current prototype lacks these):
+- **A shape to every shift**: calm → slam → close, with a clear finish and a grade.
+- **Decisions every few seconds**: which request first, what to rack, when to run the machine,
+  when you can afford a smoke break.
+- **Mastery**: a good player is visibly faster (rack loading, routing, timing the machine).
+- **Progression**: days get harder, new dishes and events appear, money buys upgrades.
+- **Story**: coworkers have running storylines that unfold across days.
+
+## 2. Keep these (owner's rules — never change without being asked)
+- Stress only goes **down** on smoke breaks. Everything else raises it or leaves it alone.
+- Plates that hit the floor break and Chef yells.
+- Sarah forces a conversation every 4th drop-off; replies cycle "Uh-huh / Okay / Right / That bitch /
+  She said that?".
+- Joel: black flatbill, red hair, mustache, tattoos, black tee, blue jeans, green apron, says "sup
+  homie", brings pans, smokes every 5th pan run.
+- Rack sits on bars over the sink at counter height and slides into the machine.
+  1 rack on the sink, 1 in the machine, 3 on the clean counter.
+- All sounds go through `Sfx` and `sounds/`; document every new sound name in `sounds/README.txt`.
+  The owner makes the audio himself — never add audio files.
+- The owner writes dialogue himself. All dialogue lives in one plain file (see milestone 1).
+
+## 3. The shift
+
+- One shift = one dinner service, about **10 real minutes**, shown as a clock from **4:00 PM to
+  10:00 PM** on the HUD.
+- **Pace curve**: 4:00–5:30 slow, 5:30–6:30 building, **6:30–8:30 the rush**, 8:30–10:00 winding
+  down. Dirty dishes, requests and coworker visits follow this curve.
+- **Close**: at 10:00 no more dishes come in. You finish what's left, then the shift ends
+  (with a short "closing" grace period). Leaving dishes dirty at close costs grade points.
+- **Lose**: stress hits 100% → you walk out (existing). Shift failed, no pay, day repeats.
+- **End-of-shift screen**: dishes washed, requests filled / missed, plates broken, smoke breaks,
+  longest wait, grade (A–F), pay earned, tip-out, Chef's one-line review of your night.
+
+## 4. Requests (the core decision-maker)
+
+Coworkers call out what they need. Each request: who, what, how many, a timer.
+- Chef / Joel: "6 dinner plates!", "sauté pans!", "sheet trays!", "need bowls for the soup special".
+- Bar (later): "glasses!" (new dish type, own rack type).
+- Sarah: "silverware!" (roll-ups, later milestone).
+- Requests show as order **tickets** on a ticket rail in the HUD (and as speech bubbles).
+- Fill a request by putting the item up in the right spot (makeline, pan shelf, bar...).
+- Filled fast → tip bonus, stress unchanged. Missed → Chef yells, stress up, grade down.
+- Requests only ask for things that exist in the dirty pile or will soon — they must be possible.
+
+## 5. Dishes and racking
+
+Dish types (add gradually): dinner plate, bread plate, sauté pan (exist), **bowl**, **sheet tray**,
+**glass** (needs a glass rack), **silverware** (goes in a silverware cylinder, gets its own mini task),
+**cutting board**, **hotel pan** (huge, awkward, 1 per rack).
+- **Rack loading matters**: different racks for plates / glasses / flatware / pans. A packed rack
+  is efficient; running a half-empty rack wastes machine time. Big items take more slots.
+- **Machine cycle** stays ~4 s for now; upgrades can shorten it.
+- Food toughness stays (butter, burnt crust...). Crusty dishes out of the machine go back.
+
+## 6. Stress (rework, within the owner's rule)
+
+- Stress still only goes down on smoke breaks.
+- Stress has **effects** so it isn't just a timer: above 50% the screen edges pulse and spray aim
+  wobbles; above 75% hands shake (carried stacks wobble, small chance to drop one), muffled audio,
+  heartbeat sound slot (`heartbeat`).
+- **Smoke break trade-off**: while you're out, the pile and requests keep going. You can only take
+  a break when your stress is above 20% (or Chef says "no").
+- Upgrades and items can slow stress gain (see 8).
+
+## 7. Coworkers and story
+
+Characters (keep existing looks): **Sarah** (server), **Joel** (line cook), **Chef**.
+Add over time: **Brittany** (rival server Sarah complains about — finally appears on day 3),
+**Kevin** (manager, rarely seen, schedules you), **Health inspector** (event).
+- Each day has a small **story beat**: a scripted moment at shift start, mid-shift or at close
+  (e.g. day 2 Sarah got bangs, day 3 Brittany shows up, day 5 Joel quits... or doesn't).
+- Story beats, all dialogue and Chef's lines live in the dialogue file so the owner can write them.
+- Sarah's forced conversations continue her storylines instead of repeating random ones.
+
+## 8. Progression
+
+- **Days 1–7** form the main game (a week of shifts). Each day adds something:
+  - Day 1: tutorial-ish, slow, plates only.
+  - Day 2: pans + requests.
+  - Day 3: bowls, Brittany.
+  - Day 4: glasses + bar requests.
+  - Day 5: health inspector event (keep floor clean, no food on the floor, no smoking during visit).
+  - Day 6: silverware + busiest rush.
+  - Day 7: "Saturday double" — final shift, everything at once.
+  - After day 7: endless mode with rising difficulty.
+- **Money**: hourly pay + tips from filled requests. **Rent** due every 7 days (end of day 7);
+  short on rent = bad ending text.
+- **Between shifts**: a simple screen (your apartment / bus stop) to spend money:
+  - Better sprayer (stronger, wider), rubber gloves (fewer splashes), non-slip shoes (walk faster),
+    AirPods (Sarah's conversations are shorter), energy drink (one-shift stress slowdown),
+    second rack on the sink, faster machine (Kevin pays half), lighter that doesn't suck.
+- **Unlocks/achievements** for fun stuff (break 50 plates, never smoke a whole shift, "That bitch"
+  20 times).
+
+## 9. Random events (from day 2, more as days go)
+- Machine jams (open the door, fix it: hold E for a few seconds).
+- Wedding party: a huge wave of identical plates.
+- Sarah drops a full bus tub (broken plates, mess to clean).
+- Drain clogs: sink fills up, food doesn't drain until you clear the trap.
+- Chef's in a good mood (requests slower) / terrible mood (everything louder, more requests).
+- Power flicker, no hot water for 30 seconds, someone left a knife in the bus tub.
+
+## 10. Menus and game feel (needed for Steam)
+- Title screen (New game / Continue / Settings / Quit), pause menu (Esc), settings: mouse
+  sensitivity, invert Y, FOV, volume sliders (master / music / sfx / voices), fullscreen / windowed,
+  resolution, key rebinding for move / interact / spray.
+- **Save system**: day, money, upgrades, unlocks, settings (`user://` save file).
+- Controller support (sticks + triggers: right trigger sprays).
+- Day intro card ("DAY 3 — THURSDAY — Brittany's working"), end-of-shift screen, week-end screen.
+- Juice: rack slide shake, steam, plate clink particles, screen shake on breaks, ticket rail
+  animations, Chef's yells shake his bubble.
+
+## 11. Look (later)
+Keep blocky characters (it's part of the charm), but improve the kitchen: tile textures, grime,
+signage, posters, a real dish machine model, the dining room door window, alley details.
+Lighting pass for a warm, greasy, late-night feel.
+
+## 12. Steam readiness (last)
+- Windows export preset, app icon, splash, version number in the corner.
+- Steamworks via GodotSteam: achievements matching section 8.
+- Performance check, no errors in the output log, default settings sensible.
+
+---
+
+## Milestones
+
+Each milestone should leave the game playable. Test headless as described in CLAUDE.md
+(import check + a scripted test). Note anything the owner should try by hand.
+
+- [ ] **1. Dialogue file + tuning in the editor**
+  Move ALL dialogue (Chef lines, Sarah's stories, replies, catchphrases) into one easy-to-edit file
+  `dialogue.json` (or `dialogue.gd` if simpler) with comments explaining the format. Convert tuning
+  constants that the owner would want to tweak (stress rates, spray strength, Sarah yap frequency,
+  smoke time, timings) into `@export` variables grouped in the Inspector on the Main / Player nodes.
+- [ ] **2. The shift**
+  Clock 4:00–10:00, pace curve, close + grace period, end-of-shift screen with stats and grade,
+  walk-out screen reuse, restart. Day 1 only.
+- [ ] **3. Requests**
+  Ticket rail HUD, requests from Chef/Joel tied to dish types and the pace curve, fill by putting
+  dishes up, tips / penalties, stats on the end screen.
+- [ ] **4. Stress effects**
+  Aim wobble, screen pulse, shaky hands with occasional drop, muffled audio, heartbeat sound slot,
+  smoke-break minimum. Keep the "only smoke lowers stress" rule.
+- [ ] **5. Days and money**
+  Day counter, pay + tips, between-shift screen with upgrades from section 8 (start with 4),
+  save/continue. Days 1–3 content (plates → pans → bowls + Brittany).
+- [ ] **6. Title, pause, settings**
+  Title screen, pause menu, settings from section 10 (no rebinding yet), day intro cards.
+- [ ] **7. Rack types and new dishes**
+  Glass rack + glasses + bar requests, sheet trays, hotel pans, rack loading efficiency.
+- [ ] **8. Random events**
+  At least 5 from section 9, scheduled by day.
+- [ ] **9. Story days 4–7**
+  Health inspector, silverware mini task, Saturday double, rent at end of week, endings, endless mode.
+- [ ] **10. Polish pass**
+  Juice from section 10, kitchen look pass from section 11, key rebinding, controller support.
+- [ ] **11. Steam prep**
+  Export preset, icon, version label, GodotSteam achievements, performance and error check.

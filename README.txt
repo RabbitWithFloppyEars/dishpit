@@ -24,11 +24,18 @@ THE CREW
   He's nice to you. He just cares about getting the food out.
 
 SERVICE
-  Tickets come in (see "Tickets" on screen). Every ticket needs a clean PAN to cook in and
-  a clean PLATE (sometimes a bread plate too) from the makeline.
+  Food orders come in all night ("Orders cooking" on screen). Every order needs a clean PAN to
+  cook in and a clean PLATE (sometimes a bread plate too) from the makeline.
   No pan or plate on the makeline = the cook is stuck. They ask you for it, the screen shows
   "Joel needs PANS!", and your stress creeps up until you bring some.
   If the dirty pile is big AND someone's stuck, they give you shit about smoke breaks.
+
+REQUESTS (the ticket rail, top middle of the screen)
+  When the makeline runs low, Chef or Joel puts up a ticket: "3 DINNER", "2 PANS"... with a timer
+  bar. Put that many clean ones up on the makeline before it runs out. They want more stocked in
+  the rush, so more tickets come then. A stuck cook puts up an urgent ticket with half the time.
+  Filled fast = bigger tip. Missed = Chef mentions it, stress goes up, grade goes down.
+  They only ever ask for dishes that actually exist somewhere in the kitchen.
 
 THE NIGHT
   One shift = 4:00 PM to 10:00 PM (about 10 real minutes). The clock is top right.

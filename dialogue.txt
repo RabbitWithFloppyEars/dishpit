@@ -113,6 +113,28 @@ You're doing great. Keep 'em coming.
 Can't talk, four tickets up. Love you though.
 Hands! ...oh, not you. You're good.
 
+# REQUESTS: Chef puts a ticket on the rail. {n} = how many
+[chef request dinner]
+Hey buddy, can I get {n} dinner plates up here?
+Need {n} plates when you can!
+
+[chef request bread]
+{n} bread plates when you get a sec!
+
+[chef request pan]
+Could use {n} pans, my friend.
+
+# You filled his ticket
+[chef thanks]
+Thank you!
+Beautiful. Thanks, buddy.
+That's what I'm talking about.
+
+# A ticket ran out of time. {what} = what it was for ("dinner plates", "pans"...)
+[chef request missed]
+Never got those {what}, buddy. We made it work.
+Still waiting on {what}... it's fine, we got creative.
+
 # When the rush starts (6:30)
 [chef rush]
 Here we go, here we go! Rush is on, buddy!
@@ -156,6 +178,21 @@ Did the dishwasher just throw his apron in the dumpster?
 # Says this when you walk up and press E on him
 [joel catchphrase]
 sup homie
+
+# REQUESTS: Joel puts a ticket on the rail. {n} = how many
+[joel request dinner]
+Yo, {n} plates, homie.
+
+[joel request bread]
+{n} bread plates, bro.
+
+[joel request pan]
+Homie, I need like {n} pans.
+
+# You filled his ticket
+[joel thanks]
+Ayy, good lookin' homie.
+That's what's up.
 
 # Dropping dirty pans on the dish counter
 [joel hot]

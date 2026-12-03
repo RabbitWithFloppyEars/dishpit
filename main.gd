@@ -99,6 +99,25 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 ## ...but they won't rib you more often than this.
 @export_range(5.0, 300.0, 1.0, "suffix:s") var rib_gap := 25.0
 
+@export_group("Requests (the ticket rail)")
+## Seconds between new requests when it's dead.
+@export_range(5.0, 300.0, 1.0, "suffix:s") var request_gap_quiet := 45.0
+## Seconds between new requests in the rush.
+@export_range(5.0, 300.0, 1.0, "suffix:s") var request_gap_rush := 14.0
+## How long you get to fill a request before it's missed.
+@export_range(10.0, 300.0, 1.0, "suffix:s") var request_time := 70.0
+## When a cook gets stuck with nothing on the makeline, the urgent ticket gets this fraction of the time.
+@export_range(0.1, 1.0, 0.05) var urgent_time_share := 0.5
+## How many of each dish the cooks like to have on the makeline: x = when it's dead, y = in the rush.
+## They put in a request when the makeline drops below this.
+@export var makeline_wanted := Vector2(3, 8)
+## Most tickets on the rail at once.
+@export_range(1, 8) var max_requests := 4
+## Tip for filling a request right away. Slower = less (down to 40% of this at the buzzer).
+@export_range(0.0, 50.0, 0.25, "prefix:$") var request_tip := 3.0
+## Stress when a request is missed.
+@export_range(0.0, 20.0, 0.5) var stress_request_missed := 3.0
+
 @export_group("Dish machine")
 ## How long one wash cycle takes.
 @export_range(0.5, 30.0, 0.5, "suffix:s") var wash_time := 4.0
@@ -135,6 +154,8 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 ## You start the night with 100 grade points. A = 90+, B = 80+, C = 70+, D = 60+, below that F.
 ## Points lost per second the cooks spent stuck waiting on you for pans or plates.
 @export_range(0.0, 5.0, 0.05) var grade_per_wait_second := 0.25
+## Points lost per missed request.
+@export_range(0.0, 30.0, 0.5) var grade_per_missed_request := 4.0
 ## Points lost per broken plate.
 @export_range(0.0, 20.0, 0.5) var grade_per_broken := 3.0
 ## Points lost per dish that came out of the machine crusty.
@@ -158,6 +179,9 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 
 ## Closing can't drag on longer than the grace period plus this, even if the cooks are still going.
 const CLOSING_MAX_EXTRA := 120.0
+## What each kind of dish is called on tickets and in dialogue ({what}).
+const KIND_NAMES := {"dinner": "dinner plates", "bread": "bread plates", "pan": "pans"}
+const CARD_NAMES := {"dinner": "DINNER", "bread": "BREAD", "pan": "PANS"}   # short, for the ticket rail
 ## How much of the tip-out you get for each grade.
 const TIP_SHARE := {"A": 1.5, "B": 1.2, "C": 1.0, "D": 0.6, "F": 0.25}
 const GRADE_COLOURS := {"A": Color(0.35, 0.9, 0.45), "B": Color(0.6, 0.9, 0.35), "C": Color(0.95, 0.85, 0.3),
@@ -193,6 +217,7 @@ var _yap_i := 0
 var _yap_reply := false
 var _yap_count := 0
 var _reply_i := 0
+var requests: Array = []             # open requests on the ticket rail (see _add_request)
 var _cooks_busy := 0                 # tickets Joel/Chef are in the middle of cooking
 var _phase := ""
 var _closing_left := 0.0             # grace period left after 10:00
@@ -200,7 +225,8 @@ var _closing_total := 0.0            # how long we've been closed
 var _done_for := 0.0                 # how long the kitchen has been all clean during closing
 ## What happened this shift, for the end screen.
 var stats := {"washed": 0, "broken": 0, "smokes": 0, "asks": 0, "wait_total": 0.0, "wait_longest": 0.0,
-	"crusty": 0, "dirty_left": 0, "clean_left": 0}                    # which of your replies to Sarah comes next
+	"crusty": 0, "dirty_left": 0, "clean_left": 0,
+	"requests_filled": 0, "requests_missed": 0, "request_tips": 0.0}                    # which of your replies to Sarah comes next
 var _crash := 0.0
 var _spot_plates: Array = []   # one stack (Array of plates, bottom first) per spot on the dirty counter
 var _elapsed := 0.0
@@ -227,6 +253,8 @@ var _over_grade: Label
 var _over_review: Label
 var _over_pay: Label
 var _clock_label: Label
+var _rail: HBoxContainer             # the ticket rail (requests), top middle of the screen
+var _hud: Control
 var _talk_panel: PanelContainer
 var _talk_name: Label
 var _talk_text: Label
@@ -262,6 +290,7 @@ func _ready() -> void:
 	say_to_you(chef_npc, Dialogue.pick("chef start"))
 	_sarah_loop()
 	_ticket_loop()
+	_request_loop()
 	_joel_loop()
 	_chef_loop()
 
@@ -300,6 +329,7 @@ func _physics_process(delta: float) -> void:
 	_update_shift(delta)
 	if game_over:
 		return
+	_update_requests(delta)
 	_update_stress(delta)
 	_update_hud(delta)
 
@@ -459,6 +489,9 @@ func _take_from_makeline(cook: Npc, kind: String) -> void:
 			if _elapsed - _last_ask.get(kind, -INF) > ask_again * 0.5:   # the other cook just asked for it
 				_last_ask[kind] = _elapsed
 				_ask_for(cook, kind)
+			# Nothing on the rail for it yet? Put up an urgent ticket.
+			if not closed() and _open_request(kind).is_empty() and requests.size() < max_requests and supply(kind) > 0:
+				_add_request(cook, kind, mini(randi_range(2, 4), supply(kind)), request_time * urgent_time_share, false)
 		await _wait(0.5)
 	stuck.erase(cook.display_name)
 	var waited := _elapsed - stuck_since
@@ -476,6 +509,111 @@ func _ask_for(cook: Npc, kind: String) -> void:
 	say_to_you(cook, Dialogue.pick(who + " ask " + kind))
 	add_stress(stress_asked)
 	stats.asks += 1
+
+
+# ---------------- Requests (the ticket rail) ----------------
+
+## Every so often (more often in the rush) a cook checks the makeline and asks for
+## whatever's running low. Requests only ask for dishes that actually exist somewhere.
+func _request_loop() -> void:
+	await _wait(15.0)
+	while is_inside_tree() and not game_over and not closed():
+		await _wait(lerp(request_gap_quiet, request_gap_rush, pace()) * randf_range(0.7, 1.3))
+		if game_over or closed():
+			return
+		_try_request()
+
+
+func _try_request() -> void:
+	if requests.size() >= max_requests:
+		return
+	var wanted: int = roundi(lerp(makeline_wanted.x, makeline_wanted.y, pace()))
+	# What's running lowest compared to what they want?
+	var best := ""
+	var short := 0
+	for kind in ["dinner", "bread", "pan"]:
+		var want: int = wanted if kind != "bread" else maxi(2, wanted / 2)
+		var missing: int = want - makeline[kind]
+		if missing > short and _open_request(kind).is_empty() and supply(kind) > 0:
+			best = kind
+			short = missing
+	if best == "":
+		return
+	var who: Npc = chef_npc if joel_smoking or randf() < 0.5 else joel
+	_add_request(who, best, clampi(short + randi_range(0, 2), 2, supply(best)), request_time, true)
+
+
+## How many dishes of this kind exist that aren't on the makeline yet: dirty, in a rack, in
+## the machine, in your hands, at the grill, or on their way. Requests never ask for more than this.
+func supply(kind: String) -> int:
+	var n := 0
+	for p in get_tree().get_nodes_in_group("plates"):
+		if p.type == kind and not p.is_queued_for_deletion():
+			n += 1
+	if kind == "pan":
+		n += pan_pile + dirty_pans_grill
+	else:
+		n += int(pile * (bread_chance if kind == "bread" else 1.0 - bread_chance))
+	return n
+
+
+func _open_request(kind: String) -> Dictionary:
+	for r in requests:
+		if r.kind == kind:
+			return r
+	return {}
+
+
+func _add_request(who: Npc, kind: String, amount: int, seconds: float, speak: bool) -> void:
+	if amount <= 0:
+		return
+	var r := {"who": who, "kind": kind, "amount": amount, "filled": 0, "time_left": seconds, "time_total": seconds}
+	r.card = _make_ticket_card(r)
+	requests.append(r)
+	Sfx.play("request")
+	if speak:
+		var who_name := "chef" if who == chef_npc else "joel"
+		say_to_you(who, Dialogue.pick(who_name + " request " + kind, {"n": amount}))
+
+
+## A clean dish went up on the makeline: it counts toward the oldest request for that kind.
+func _fill_request(kind: String) -> void:
+	var r := _open_request(kind)
+	if r.is_empty():
+		return
+	r.filled += 1
+	if r.filled < r.amount:
+		return
+	# Filled! Faster = bigger tip.
+	var tip: float = request_tip * (0.4 + 0.6 * r.time_left / r.time_total)
+	stats.request_tips += tip
+	stats.requests_filled += 1
+	var who_name := "chef" if r.who == chef_npc else "joel"
+	say_to_you(r.who, Dialogue.pick(who_name + " thanks"))
+	Sfx.play("request_done")
+	_popup("+$%.2f tip" % tip, Color(0.5, 1.0, 0.5))
+	_remove_request(r)
+
+
+func _update_requests(delta: float) -> void:
+	for r in requests.duplicate():
+		r.time_left -= delta
+		if r.time_left <= 0.0:
+			# Missed. Chef mentions it (nicely, he's just stressed about service).
+			stats.requests_missed += 1
+			add_stress(stress_request_missed)
+			say_to_you(chef_npc, Dialogue.pick("chef request missed", {"what": KIND_NAMES[r.kind]}))
+			Sfx.play("request_missed")
+			_popup("Missed: %d %s" % [r.amount - r.filled, KIND_NAMES[r.kind]], Color(1.0, 0.45, 0.35))
+			_remove_request(r)
+
+
+func _remove_request(r: Dictionary) -> void:
+	requests.erase(r)
+	var card: Control = r.card
+	var tw := card.create_tween()
+	tw.tween_property(card, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(card.queue_free)
 
 
 ## Joel cooks at the grill. Each ticket: grab a clean pan, cook, grab a clean plate,
@@ -772,6 +910,7 @@ func deliver(plates: Array) -> int:
 		makeline[p.type] += 1
 		p.queue_free()
 		n += 1
+		_fill_request(p.type)
 	score += n
 	if n > 0:
 		Sfx.play("makeline")
@@ -998,6 +1137,8 @@ func _update_shift(delta: float) -> void:
 		elif ph == "CLOSING":
 			_closing_left = closing_grace
 			say_to_you(chef_npc, Dialogue.pick("chef closing"))
+			for r in requests.duplicate():
+				_remove_request(r)   # doors are locked: nobody needs those anymore
 		_phase = ph
 	if not closed():
 		return
@@ -1056,6 +1197,7 @@ func _end_shift(walked_out: bool) -> void:
 		("Walked out at %s" if walked_out else "Clocked out at %s") % clock_text(),
 		"Dishes washed: %d" % stats.washed,
 		"Plates put up on the makeline: %d" % score,
+		"Requests filled: %d   ·   missed: %d" % [stats.requests_filled, stats.requests_missed],
 		"Cooks had to ask you for dishes: %d times" % stats.asks,
 		"Cooks waiting on you: %s total, longest %d s" % [wait_mins, int(stats.wait_longest)],
 		"Plates broken: %d" % stats.broken,
@@ -1070,7 +1212,8 @@ func _end_shift(walked_out: bool) -> void:
 	else:
 		_over_grade.text = grade
 		_over_grade.add_theme_color_override("font_color", GRADE_COLOURS[grade])
-		_over_pay.text = "Pay: $%.2f   ·   Tip-out: $%.2f   ·   Total: $%.2f\nPress R to work Day 1 again." % [pay, tips, pay + tips]
+		_over_pay.text = "Pay: $%.2f   ·   Tip-out: $%.2f   ·   Request tips: $%.2f   ·   Total: $%.2f\nPress R to work Day 1 again." \
+			% [pay, tips, stats.request_tips, pay + tips + stats.request_tips]
 	var review := Dialogue.pick("chef review walkout" if walked_out else "chef review " + grade.to_lower())
 	_over_review.text = "CHEF: \"%s\"" % review
 	_over_panel.visible = true
@@ -1081,6 +1224,7 @@ func _end_shift(walked_out: bool) -> void:
 func shift_points() -> float:
 	var pts := 100.0
 	pts -= stats.wait_total * grade_per_wait_second
+	pts -= stats.requests_missed * grade_per_missed_request
 	pts -= stats.broken * grade_per_broken
 	pts -= stats.crusty * grade_per_crusty
 	pts -= stats.dirty_left * grade_per_dirty_left
@@ -1222,6 +1366,7 @@ func _build_hud() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
+	_hud = hud
 
 	_vignette = ColorRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1290,13 +1435,22 @@ func _build_hud() -> void:
 	_chef_panel = _panel(Color(1, 1, 1, 0.95))
 	_chef_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_chef_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_chef_panel.position.y = 16
+	_chef_panel.position.y = 150   # under the ticket rail
 	_chef_label = Label.new()
 	_chef_label.add_theme_color_override("font_color", Color(0.1, 0.1, 0.1))
 	_chef_label.add_theme_font_size_override("font_size", 22)
 	_chef_panel.add_child(_chef_label)
 	_chef_panel.visible = false
 	hud.add_child(_chef_panel)
+
+	# Ticket rail: requests hang here like order tickets
+	_rail = HBoxContainer.new()
+	_rail.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_rail.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_rail.position.y = 12
+	_rail.add_theme_constant_override("separation", 8)
+	_rail.alignment = BoxContainer.ALIGNMENT_CENTER
+	hud.add_child(_rail)
 
 	_talk_panel = _panel(Color(0.98, 0.97, 0.94, 0.97))
 	_talk_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1345,6 +1499,78 @@ func _build_hud() -> void:
 	_over_pay = _end_label(ob, 22, Color(0.75, 1.0, 0.75))
 	_over_panel.visible = false
 	hud.add_child(_over_panel)
+
+
+## One ticket on the rail: who wants it, what, how many so far, and a timer bar.
+func _make_ticket_card(r: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.99, 0.97, 0.88)
+	sb.border_color = Color(0.25, 0.22, 0.18)
+	sb.set_border_width_all(2)
+	sb.border_width_top = 6
+	sb.set_corner_radius_all(3)
+	sb.set_content_margin_all(8)
+	card.add_theme_stylebox_override("panel", sb)
+	card.custom_minimum_size = Vector2(118, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	var who := Label.new()
+	who.text = r.who.display_name.to_upper()
+	who.add_theme_font_size_override("font_size", 14)
+	who.add_theme_color_override("font_color", Color(0.45, 0.4, 0.35))
+	box.add_child(who)
+	var what := Label.new()
+	what.add_theme_font_size_override("font_size", 20)
+	what.add_theme_color_override("font_color", Color(0.12, 0.1, 0.08))
+	box.add_child(what)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(100, 8)
+	bar.max_value = 1.0
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.8, 0.78, 0.7)
+	bar.add_theme_stylebox_override("background", bg)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.3, 0.75, 0.35)
+	bar.add_theme_stylebox_override("fill", fill)
+	box.add_child(bar)
+	card.set_meta("what", what)
+	card.set_meta("bar", bar)
+	card.set_meta("fill", fill)
+	_rail.add_child(card)
+	# drop in from above
+	card.modulate.a = 0.0
+	var tw := card.create_tween().set_parallel()
+	tw.tween_property(card, "modulate:a", 1.0, 0.2)
+	return card
+
+
+func _update_rail() -> void:
+	for r in requests:
+		var card: Control = r.card
+		card.get_meta("what").text = "%d %s\n%d / %d up" % [r.amount, CARD_NAMES[r.kind], r.filled, r.amount]
+		var left: float = r.time_left / r.time_total
+		card.get_meta("bar").value = left
+		card.get_meta("fill").bg_color = Color(0.9, 0.2, 0.15).lerp(Color(0.3, 0.75, 0.35), clamp(left * 1.6, 0.0, 1.0))
+		# last 10 seconds: the ticket shakes
+		card.rotation = sin(_elapsed * 30.0) * 0.03 if r.time_left < 10.0 else 0.0
+
+
+## Floating text under the rail (tips, misses), drifts up and fades.
+func _popup(text: String, colour: Color) -> void:
+	var l := _big_label(_hud, 26)
+	l.text = text
+	l.add_theme_color_override("font_color", colour)
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position.y = 120
+	var tw := l.create_tween().set_parallel()
+	tw.tween_property(l, "position:y", 70.0, 1.6)
+	tw.tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
+	tw.chain().tween_callback(l.queue_free)
 
 
 func _end_label(parent: Node, size: int, colour: Color) -> Label:
@@ -1402,7 +1628,8 @@ func _update_hud(delta: float) -> void:
 		_machine_label.text = "Machine: ready"
 	_machine_label.text += "   ·   Clean racks: %d/3" % (3 - clean_racks.count(null))
 	_machine_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if full else Color.WHITE)
-	var line_text := "Makeline: %d dinner · %d bread · %d pans   ·   Tickets: %d" % [makeline.dinner, makeline.bread, makeline.pan, tickets]
+	_update_rail()
+	var line_text := "Makeline: %d dinner · %d bread · %d pans   ·   Orders cooking: %d" % [makeline.dinner, makeline.bread, makeline.pan, tickets]
 	var names := {"pan": "PANS", "dinner": "PLATES", "bread": "BREAD PLATES"}
 	for cook in stuck:
 		line_text += "\n%s needs %s!" % [cook, names[stuck[cook]]]

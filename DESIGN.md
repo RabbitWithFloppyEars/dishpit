@@ -214,9 +214,45 @@ Each milestone should leave the game playable. Test headless as described in CLA
   >   means they keep cooking after 10:00.
   > - Pay and tips aren't saved anywhere yet. That's milestone 5 (days and money).
   > - The grade numbers are first guesses and all live under "Grade and pay" on Main.
-- [ ] **3. Requests**
+- [x] **3. Requests**
   Ticket rail HUD, requests from Chef/Joel tied to dish types and the pace curve, fill by putting
   dishes up, tips / penalties, stats on the end screen.
+
+  > **Done.** What I built:
+  > - **Ticket rail** at the top middle of the screen (up to 4 tickets). Each ticket shows who asked,
+  >   what and how many ("3 DINNER"), how many you've put up so far, and a timer bar that goes from
+  >   green to red. In the last 10 seconds the ticket shakes. The cook also says it out loud (speech
+  >   bubble and the text box).
+  > - **When tickets come**: Chef or Joel checks the makeline and asks for whatever's running lowest
+  >   compared to what they want stocked (3 of each when it's dead, 8 in the rush). More often in the
+  >   rush: every ~45 s when it's dead, ~14 s in the rush. A cook who gets **stuck** puts up an urgent
+  >   ticket with half the time.
+  > - **Always possible**: a ticket never asks for more than exist in the kitchen (dirty, in a rack,
+  >   in the machine, in your hands, at the grill, or on the way). I checked every ticket in the test runs.
+  > - **Filling**: put clean dishes up on the makeline and they count toward the oldest ticket of that
+  >   kind. Filled = the cook thanks you and you get a tip ($3 if instant, down to $1.20 at the buzzer),
+  >   with a green "+$2.40 tip" popup.
+  > - **Missed**: Chef mentions it nicely ("Never got those pans, buddy. We made it work."), +3 stress,
+  >   −4 grade points, red "Missed" popup.
+  > - **Closing**: open tickets are cleared at 10:00 without counting as missed.
+  > - **End screen**: "Requests filled / missed" line, and request tips are added to your pay.
+  > - The "Tickets" count for food orders is now called "Orders cooking" so it's not mixed up with requests.
+  > - New Inspector group on Main: **Requests (the ticket rail)**. There's also "Points lost per missed
+  >   request" under Grade and pay.
+  > - New dialogue lists (placeholders, rewrite them): `[chef request dinner/bread/pan]`,
+  >   `[joel request dinner/bread/pan]`, `[chef thanks]`, `[joel thanks]`, `[chef request missed]`.
+  > - New sound names: `request`, `request_done`, `request_missed`.
+  >
+  > **Try by hand:**
+  > - Play into the rush. Do the tickets give you real choices ("pans first or plates?")?
+  > - Fill one fast and one slow and compare the tips.
+  > - Let one run out on purpose.
+  >
+  > **Still rough / for later:**
+  > - Players who keep the makeline well stocked get fewer tickets, and so fewer request tips. That
+  >   feels realistic, but say if you'd rather they kept coming.
+  > - There's no separate "pan shelf" yet: pans still go on the makeline with the plates.
+  > - Tickets only come from Chef and Joel. Bar and Sarah tickets need glasses and silverware (later milestones).
 - [ ] **4. Stress effects**
   Aim wobble, screen pulse, shaky hands with occasional drop, muffled audio, heartbeat sound slot,
   smoke-break minimum. Keep the "only smoke lowers stress" rule.

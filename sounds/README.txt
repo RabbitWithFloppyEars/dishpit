@@ -34,6 +34,9 @@ ONE-SHOTS
   lighter            lighting a cigarette (you, or Joel out back)
   walkout            when you rage-quit (game over)
   shift_over         you made it to close: end-of-shift screen
+  request            a new request ticket goes up on the rail (ticket printer / call)
+  request_done       you filled a request (ka-ching)
+  request_missed     a request ran out of time
 
 VOICES (come from the character, so they get quieter when far away)
   sarah_omg          Sarah's "omg"

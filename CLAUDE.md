@@ -48,6 +48,11 @@ At the end, say plainly what changed and what to try by hand.
   nothing new comes in; the shift ends when `kitchen_done()` or the closing grace runs out (grace waits
   while the cooks finish their last tickets). End screen: stats, grade A-F, pay, tip-out, Chef review.
   Walk-out reuses it (no pay). R restarts. Stats live in `stats`.
+- Requests (ticket rail, top middle): cooks request a dish kind when the makeline is below
+  `makeline_wanted` (more in the rush), never more than `supply(kind)`; a stuck cook adds an urgent one.
+  Clean dishes put up fill the oldest matching request. Filled → tip (faster = more). Missed → Chef
+  mentions it nicely, stress + grade penalty. Open requests are cleared at 10:00 with no penalty.
+  Food orders are `tickets` in code but shown as "Orders" so they don't get mixed up with requests.
 - Stress should fill slowly (owner said it was too fast). Keep rates gentle.
 - Dirty plates stack on the DIRTY counter by kind (white on white, green on green, pans on pans),
   up to `STACK_MAX` high. Grabbing a stack takes the top plate.

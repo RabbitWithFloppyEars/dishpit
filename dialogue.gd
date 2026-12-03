@@ -16,6 +16,8 @@ const REQUIRED := [
 	"chef ask pan", "chef ask dinner", "chef ask bread", "chef rib smoking", "chef rib",
 	"chef good", "chef broke", "chef dirty makeline", "chef talk", "chef rush", "chef closing",
 	"chef review a", "chef review b", "chef review c", "chef review d", "chef review f", "chef review walkout",
+	"chef request dinner", "chef request bread", "chef request pan", "chef thanks", "chef request missed",
+	"joel request dinner", "joel request bread", "joel request pan", "joel thanks",
 	"joel catchphrase", "joel hot", "joel ask pan", "joel ask dinner", "joel ask bread",
 	"joel rib smoking", "joel rib",
 	"sarah catchphrase", "sarah filler", "sarah story",

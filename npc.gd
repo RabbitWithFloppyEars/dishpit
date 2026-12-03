@@ -283,7 +283,7 @@ func carry(n: int, kind := "dinner") -> void:
 		c.queue_free()
 	for i in n:
 		var m := CylinderMesh.new()
-		m.top_radius = {"dinner": 0.13, "bread": 0.085, "pan": 0.12}[kind]
+		m.top_radius = {"dinner": 0.13, "bread": 0.085, "pan": 0.12, "bowl": 0.085}[kind]
 		m.bottom_radius = m.top_radius * 0.75
 		m.height = 0.02 if kind != "pan" else 0.04
 		var mat := StandardMaterial3D.new()

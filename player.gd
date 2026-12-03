@@ -40,6 +40,16 @@ extends CharacterBody3D
 ## At 80% stress it's about a fifth of this.
 @export_range(0.0, 1.0, 0.005) var drop_chance := 0.05
 
+@export_group("Upgrades (bought between shifts)")
+## Better sprayer head: food comes off this many times faster.
+@export_range(1.0, 4.0, 0.05) var sprayer_power := 1.6
+## Better sprayer head: the stream is this many times wider.
+@export_range(1.0, 3.0, 0.05) var sprayer_wider := 1.35
+## Rubber gloves: splash chance is multiplied by this (0.25 = a quarter as many splashes).
+@export_range(0.0, 1.0, 0.05) var gloves_splash := 0.25
+## Non-slip shoes: you walk this many times faster.
+@export_range(1.0, 2.0, 0.05) var shoes_speed := 1.25
+
 var head: Node3D
 var camera: Camera3D
 var ray: RayCast3D
@@ -61,6 +71,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	_setup_input()
+	_apply_upgrades()
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -389,6 +400,17 @@ func _pick(p: Plate) -> void:
 	add_collision_exception_with(p)
 	p.add_collision_exception_with(self)
 	ray.add_exception(p)
+
+
+## Whatever you've bought between shifts (see game.gd).
+func _apply_upgrades() -> void:
+	if Game.has("sprayer"):
+		spray_break *= sprayer_power
+		spray_cone_deg *= sprayer_wider
+	if Game.has("gloves"):
+		splash_chance *= gloves_splash
+	if Game.has("shoes"):
+		walk_speed *= shoes_speed
 
 
 # ---------------- Stress effects ----------------

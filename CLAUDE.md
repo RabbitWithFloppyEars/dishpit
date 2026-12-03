@@ -18,6 +18,9 @@ At the end, say plainly what changed and what to try by hand.
   one conversation in order; `{n}` placeholders. Never hard-code spoken text in scripts: add a list here,
   add its name to `Dialogue.REQUIRED`, and use `Dialogue.pick("name")` / `Dialogue.story("name")`.
 - `dialogue.gd` – `class_name Dialogue`, static loader for dialogue.txt (warns on missing lists, says "...").
+- `game.gd` – autoload `Game`: day, money, owned upgrades (`UPGRADES` table with prices), save/load in
+  `user://save.cfg` (loads on boot = continue). `finish_day(earned, grade)` pays + advances + saves.
+- `apartment.gd` / `apartment.tscn` – between-shift screen: money, buy upgrades, start next day, start over.
 - `main.tscn` – the level (kitchen, dish table, machine, makeline, grill, alley). Built from CSG shapes.
 - `main.gd` – the shift: Sarah/Joel/Chef routines (coroutines with `await`), tickets/cooking/plating,
   rack → machine → clean counter queue, makeline, stress, smoke breaks, breakage, food cleanup, HUD, Sarah's forced conversations.
@@ -57,6 +60,11 @@ At the end, say plainly what changed and what to try by hand.
   `_vignette`) + camera aim wobble; over `shake_from` (75%) carried stack trembles with a small
   chance to drop the top plate, Master-bus low-pass muffle, `heartbeat` loop. Smoke breaks need
   `smoke_min_stress` (20%) or Chef says no (`start_smoke()` returns false).
+- Days: day 1 plates only + slow (`day1_busy`), day 2 + pans + requests, day 3 + bowls (soup orders) +
+  Brittany (second server: no stacking, far end, one per spot). `pans_on()/requests_on()/bowls_on()/
+  brittany_on()` gate it. Finished shift → paid into `Game.money`, next day, R → apartment. Walk-out →
+  same day again. Upgrades: sprayer, gloves, shoes (player.gd `_apply_upgrades`), AirPods (Sarah's story
+  shortened). `force_day` on Main is for testing.
 - Stress should fill slowly (owner said it was too fast). Keep rates gentle.
 - Dirty plates stack on the DIRTY counter by kind (white on white, green on green, pans on pans),
   up to `STACK_MAX` high. Grabbing a stack takes the top plate.

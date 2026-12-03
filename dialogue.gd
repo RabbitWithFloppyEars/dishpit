@@ -16,6 +16,9 @@ const REQUIRED := [
 	"chef ask pan", "chef ask dinner", "chef ask bread", "chef rib smoking", "chef rib",
 	"chef good", "chef broke", "chef dirty makeline", "chef talk", "chef rush", "chef closing",
 	"chef review a", "chef review b", "chef review c", "chef review d", "chef review f", "chef review walkout", "chef smoke no",
+	"chef start day 1", "chef start day 2", "chef start day 3", "chef ask bowl", "chef request bowl",
+	"joel ask bowl", "joel request bowl", "sarah brittany warning", "brittany catchphrase",
+	"day preview 2", "day preview 3", "day preview later",
 	"chef request dinner", "chef request bread", "chef request pan", "chef thanks", "chef request missed",
 	"joel request dinner", "joel request bread", "joel request pan", "joel thanks",
 	"joel catchphrase", "joel hot", "joel ask pan", "joel ask dinner", "joel ask bread",
@@ -42,6 +45,12 @@ static func pick(list_name: String, vars := {}) -> String:
 	for k in vars:
 		text = text.replace("{" + str(k) + "}", str(vars[k]))
 	return text
+
+
+## Is there a list with this name (with at least one line)?
+static func has(list_name: String) -> bool:
+	_load()
+	return not _lists.get(list_name, []).is_empty()
 
 
 ## All the lines in a list, in order.

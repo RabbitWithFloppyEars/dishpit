@@ -39,6 +39,7 @@ ONE-SHOTS
   request            a new request ticket goes up on the rail (ticket printer / call)
   request_done       you filled a request (ka-ching)
   request_missed     a request ran out of time
+  buy                buying an upgrade at your apartment (ka-ching / bag rustle)
 
 VOICES (come from the character, so they get quieter when far away)
   sarah_omg          Sarah's "omg"
@@ -48,6 +49,8 @@ VOICES (come from the character, so they get quieter when far away)
   joel_hot           Joel's "Hot!" when he drops pans on the dish counter
   joel_talk          Joel talking to you (asking for pans/plates, giving you shit)
   chef_talk          Chef talking to you or checking Joel's plates
+  sarah_talk         Sarah talking to you (the day 3 Brittany warning)
+  brittany_talk      Brittany talking to you (not used yet)
   chef_order         Chef calling out a new ticket ("Ordering! Two burgers...")
 
 Missing files are fine: spray, machine and break fall back to built-in placeholder

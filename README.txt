@@ -46,6 +46,17 @@ THE NIGHT
   tip-out, and Chef's review of your night. Stress hits 100% = you walk out: no pay, try again.
   Press R on either screen to start the shift again.
 
+DAYS, MONEY, SAVING
+  Each shift is one day. Finish it and you get paid (hourly + tip-out + request tips), then you go
+  home to your apartment: spend money on upgrades (gloves, shoes, sprayer, AirPods) and start the
+  next day. Walk out and you get nothing and work that day again.
+    Day 1: plates only, slow.   Day 2: + pans and requests.   Day 3: + bowls, and Brittany's working
+    (she doesn't stack, and she dumps everything at the FAR end of the counter).   After that: busier.
+  The game saves after every shift and every purchase, and continues where you left off when you start it.
+  "Start over from Day 1" on the apartment screen wipes the save.
+  Testing a later day: click Main, set Days -> Force Day to 2 or 3. Set it back to 0 after.
+  Upgrade prices are in game.gd (top of the file); how strong they are is on the Player node.
+
 THE WORK
   1. Grab dirty plates from the DIRTY counter (they come in stacks: white, green, pans), stand them up in the rack on the sink bars.
   2. Spray the rack. Food falls through the bars into the sink trap. Butter is stubborn.
@@ -80,6 +91,8 @@ CHANGING THINGS YOURSELF
     To go back to the default, click the little circle-arrow next to the setting.
 
 FILES
+  game.gd       day, money, upgrades, saving (always loaded). Upgrade prices at the top.
+  apartment.gd  the between-shifts screen (apartment.tscn)
   dialogue.txt  ALL the dialogue. Yours to write.
   dialogue.gd   reads dialogue.txt (you shouldn't need to touch it)
   main.tscn   the kitchen, dish pit, makeline, grill, alley

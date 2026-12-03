@@ -18,6 +18,7 @@ const STACK_GAP := 0.04           # height of each plate in a stack (plate + the
 const MAKELINE_DINNER := Vector3(1.4, 0.9, 3.6)
 const MAKELINE_BREAD := Vector3(2.5, 0.9, 3.6)
 const MAKELINE_PAN := Vector3(0.95, 0.9, 3.6)
+const MAKELINE_BOWL := Vector3(1.95, 0.9, 3.6)
 # Walking routes
 const OUTSIDE_DINING := Vector3(-5.6, 0, 1.6)
 const DINING_DOOR := Vector3(-3.7, 0, 1.6)
@@ -25,6 +26,8 @@ const MID_KITCHEN := Vector3(-1.5, 0, 0.6)
 const DISH_DROP := Vector3(-1.45, 0, -0.9)          # middle of the dirty counter (Joel drops pans here)
 const SARAH_DROP := Vector3(-0.95, 0, -0.9)         # Sarah's spot: your end of the counter, by the sink
 const SARAH_STACK_TARGET := Vector3(-0.7, 0.92, -1.45)   # Sarah puts plates as close to this as she can
+const BRITTANY_DROP := Vector3(-2.0, 0, -0.9)       # Brittany's spot: the FAR end of the counter
+const FAR_TARGET := Vector3(-2.3, 0.92, -1.45)      # Brittany puts plates as close to this as she can
 const JOEL_GRILL := Vector3(-1.2, 0, 2.85)
 const JOEL_MAKELINE := Vector3(1.9, 0, 2.85)
 const BACK_DOOR_IN := Vector3(3.6, 0, 1.0)
@@ -38,6 +41,31 @@ const CHEF_MAKELINE := Vector3(2.6, 0, 2.85)
 #  Every number below shows up there, in groups, with a slider.
 #  Hover over one to read what it does. (Changing them here sets the default.)
 # =====================================================================
+
+@export_group("Days")
+## FOR TESTING: play this day instead of the one in your save (0 = use your save). Finishing the
+## shift still pays you and moves your save on to the next day. Set back to 0 when you're done.
+@export_range(0, 30) var force_day := 0
+## How busy day 1 is compared to a normal night (1 = normal). Day 1 is the easy, plates-only day.
+@export_range(0.1, 2.0, 0.05) var day1_busy := 0.55
+## How busy day 2 is (pans and requests start).
+@export_range(0.1, 2.0, 0.05) var day2_busy := 0.8
+## How busy day 3 is (bowls, and Brittany's working). Later days add a bit more each.
+@export_range(0.1, 2.0, 0.05) var day3_busy := 1.0
+## Extra busyness for each day after day 3.
+@export_range(0.0, 0.5, 0.01) var busy_per_day_after := 0.05
+## Day 3+: share of the dishes coming back that are bowls.
+@export_range(0.0, 1.0, 0.05) var bowl_chance := 0.2
+## Day 3+: share of food orders that are soup (need a bowl instead of a dinner plate).
+@export_range(0.0, 1.0, 0.05) var soup_chance := 0.3
+## Day 3+: clean bowls on the makeline at the start.
+@export_range(0, 40) var start_bowls := 3
+## When Brittany's working the servers split the tables: each one's trips are this much further apart.
+@export_range(1.0, 3.0, 0.05) var two_servers_gap := 1.8
+
+@export_group("Upgrades")
+## With AirPods you only hear the first this-many lines of Sarah's story, then the last one.
+@export_range(0, 6) var airpods_lines := 1
 
 @export_group("Shift (4:00 PM to 10:00 PM)")
 ## How long the whole shift, 4:00 to 10:00 PM, takes in real time. 600 = 10 minutes.
@@ -205,8 +233,8 @@ void fragment() {
 ## Closing can't drag on longer than the grace period plus this, even if the cooks are still going.
 const CLOSING_MAX_EXTRA := 120.0
 ## What each kind of dish is called on tickets and in dialogue ({what}).
-const KIND_NAMES := {"dinner": "dinner plates", "bread": "bread plates", "pan": "pans"}
-const CARD_NAMES := {"dinner": "DINNER", "bread": "BREAD", "pan": "PANS"}   # short, for the ticket rail
+const KIND_NAMES := {"dinner": "dinner plates", "bread": "bread plates", "pan": "pans", "bowl": "bowls"}
+const CARD_NAMES := {"dinner": "DINNER", "bread": "BREAD", "pan": "PANS", "bowl": "BOWLS"}   # short, for the ticket rail
 ## How much of the tip-out you get for each grade.
 const TIP_SHARE := {"A": 1.5, "B": 1.2, "C": 1.0, "D": 0.6, "F": 0.25}
 const GRADE_COLOURS := {"A": Color(0.35, 0.9, 0.45), "B": Color(0.6, 0.9, 0.35), "C": Color(0.95, 0.85, 0.3),
@@ -242,6 +270,10 @@ var _yap_i := 0
 var _yap_reply := false
 var _yap_count := 0
 var _reply_i := 0
+var day := 1                         # which day this shift is (from Game)
+var brittany: Npc = null             # day 3+
+var brittany_pile := 0               # Brittany's plates waiting to go on the counter
+var _walked_out := false
 var requests: Array = []             # open requests on the ticket rail (see _add_request)
 var _cooks_busy := 0                 # tickets Joel/Chef are in the middle of cooking
 var _phase := ""
@@ -307,19 +339,70 @@ func _ready() -> void:
 	_setup_restart_key()
 	for i in SPOTS.size():
 		_spot_plates.append([])
+	if force_day > 0:
+		Game.day = force_day
+	day = Game.day
 	pile = start_dirty
-	makeline = {"dinner": start_dinner_plates, "bread": start_bread_plates, "pan": start_pans}
+	makeline = {"dinner": start_dinner_plates, "bread": start_bread_plates,
+		"pan": start_pans if pans_on() else 0, "bowl": start_bowls if bowls_on() else 0}
 	_build_hud()
 	_build_machine_fx()
 	_build_makeline_stacks()
 	_new_rack()
 	_spawn_coworkers()
-	say_to_you(chef_npc, Dialogue.pick("chef start"))
+	var start_list := "chef start day %d" % day
+	say_to_you(chef_npc, Dialogue.pick(start_list if Dialogue.has(start_list) else "chef start"))
 	_sarah_loop()
+	if brittany_on():
+		_brittany_loop()
 	_ticket_loop()
-	_request_loop()
+	if requests_on():
+		_request_loop()
 	_joel_loop()
 	_chef_loop()
+
+
+# ---------------- What each day has ----------------
+# Day 1: plates only, slow. Day 2: + pans and requests. Day 3: + bowls, and Brittany's working.
+
+func pans_on() -> bool:
+	return day >= 2
+
+
+func requests_on() -> bool:
+	return day >= 2
+
+
+func bowls_on() -> bool:
+	return day >= 3
+
+
+func brittany_on() -> bool:
+	return day >= 3
+
+
+## How busy today is compared to a normal night.
+func day_busy() -> float:
+	match day:
+		1: return day1_busy
+		2: return day2_busy
+		3: return day3_busy
+	return day3_busy + busy_per_day_after * (day - 3)
+
+
+## A random dirty dish coming back from the dining room.
+func _random_dish() -> String:
+	if bowls_on() and randf() < bowl_chance:
+		return "bowl"
+	return "bread" if randf() < bread_chance else "dinner"
+
+
+## The dish kinds in play today.
+func kinds_today() -> Array:
+	var k := ["dinner", "bread"]
+	if pans_on(): k.append("pan")
+	if bowls_on(): k.append("bowl")
+	return k
 
 
 func _setup_restart_key() -> void:
@@ -331,9 +414,12 @@ func _setup_restart_key() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if game_over and event.is_action_pressed("restart"):
+	if game_over and (event.is_action_pressed("restart") or event.is_action_pressed("ui_accept")):
 		Sfx.stop_all()
-		get_tree().reload_current_scene()
+		if _walked_out:
+			get_tree().reload_current_scene()   # same day again
+		else:
+			get_tree().change_scene_to_file("res://apartment.tscn")   # head home
 	if talking and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") \
 			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)):
 		advance_yap()
@@ -403,15 +489,16 @@ func clock_text() -> String:
 ##   4:00-5:30 slow · 5:30-6:30 building · 6:30-8:30 THE RUSH · 8:30-10:00 winding down · 10:00 closed
 func pace() -> float:
 	var h := clock_hours()
+	var p := 0.0
 	if h < 17.5:
-		return pace_slow
-	if h < 18.5:
-		return lerp(pace_slow, pace_rush, h - 17.5)
-	if h < 20.5:
-		return pace_rush
-	if h < 22.0:
-		return lerp(pace_rush, pace_late, (h - 20.5) / 1.5)
-	return 0.0
+		p = pace_slow
+	elif h < 18.5:
+		p = lerp(pace_slow, pace_rush, h - 17.5)
+	elif h < 20.5:
+		p = pace_rush
+	elif h < 22.0:
+		p = lerp(pace_rush, pace_late, (h - 20.5) / 1.5)
+	return clamp(p * day_busy(), 0.0, 1.0)   # later days: the quiet parts get busier, the rush is already flat out
 
 
 func phase() -> String:
@@ -452,6 +539,16 @@ func _spawn_coworkers() -> void:
 	joel.face(Vector3(0, 0, 1))
 	joel.voice = "joel_sup_homie"
 
+	if brittany_on():
+		brittany = Npc.new()
+		add_child(brittany)
+		brittany.setup("Brittany", "server", Dialogue.pick("brittany catchphrase"), {
+			"shirt": Color(0.2, 0.55, 0.55), "pants": Color(0.12, 0.12, 0.14), "sleeves": "short",
+			"skin": Color(0.96, 0.82, 0.72), "hair": Color(0.93, 0.8, 0.45), "hair_style": "ponytail",
+			"apron": Color(0.06, 0.06, 0.07), "apron_style": "waist"})
+		brittany.global_position = OUTSIDE_DINING
+		brittany.visible = false
+
 	chef_npc = Npc.new()
 	add_child(chef_npc)
 	chef_npc.setup("Chef", "head chef", Dialogue.pick("chef catchphrase"), {
@@ -475,7 +572,10 @@ func _sarah_loop() -> void:
 		sarah.walk([DINING_DOOR, MID_KITCHEN, SARAH_DROP])
 		await sarah.arrived
 		sarah.face(Vector3(0, 0, -1))
-		sarah.say()
+		if _yap_count == 0 and brittany_on() and day == 3:
+			say_to_you(sarah, Dialogue.pick("sarah brittany warning"))   # day 3 story beat
+		else:
+			sarah.say()
 		pile += n
 		_fill_spots(true)   # put them all down now (any that don't fit wait in the pile)
 		Sfx.play("plate_down", sarah.global_position + Vector3.UP)
@@ -489,7 +589,36 @@ func _sarah_loop() -> void:
 		sarah.walk([MID_KITCHEN, DINING_DOOR, OUTSIDE_DINING])
 		await sarah.arrived
 		sarah.visible = false
-		await _wait(lerp(sarah_gap_quiet, sarah_gap_rush, pace()) * randf_range(0.8, 1.2))
+		await _wait(_server_gap() * randf_range(0.8, 1.2))
+
+
+## Seconds until a server's next trip. Two servers on = they split the tables.
+func _server_gap() -> float:
+	var gap: float = lerp(sarah_gap_quiet, sarah_gap_rush, clamp(pace(), 0.0, 1.0))
+	return gap * (two_servers_gap if brittany_on() else 1.0)
+
+
+## Brittany (day 3+): the other server. She doesn't stack, and she dumps everything at the
+## FAR end of the counter, one plate per spot, so you have to reach over for it.
+func _brittany_loop() -> void:
+	await _wait(_server_gap() * 0.5 + 8.0)
+	while is_inside_tree() and not game_over and not closed():
+		var n: int = clamp(roundi(lerp(sarah_plates.x, sarah_plates.y, clamp(pace(), 0.0, 1.0))) + randi_range(-1, 1), 1, 8)
+		brittany.visible = true
+		brittany.carry(n)
+		brittany.walk([DINING_DOOR, MID_KITCHEN, BRITTANY_DROP])
+		await brittany.arrived
+		brittany.face(Vector3(0, 0, -1))
+		brittany.say()
+		brittany_pile += n
+		_fill_spots(true)
+		Sfx.play("plate_down", brittany.global_position + Vector3.UP)
+		brittany.carry(0)
+		await _wait(1.0)
+		brittany.walk([MID_KITCHEN, DINING_DOOR, OUTSIDE_DINING])
+		await brittany.arrived
+		brittany.visible = false
+		await _wait(_server_gap() * randf_range(0.8, 1.2))
 
 
 # ---------------- Service: tickets, cooking, plating ----------------
@@ -505,6 +634,11 @@ func _ticket_loop() -> void:
 		await _wait(lerp(ticket_gap_quiet, ticket_gap_rush, pace()) * randf_range(0.7, 1.3))
 
 
+## What a food order goes out on: a dinner plate, or (day 3+) a bowl if it's soup.
+func _main_dish() -> String:
+	return "bowl" if bowls_on() and randf() < soup_chance else "dinner"
+
+
 ## A cook grabs a clean pan or plate ("pan", "dinner", "bread") off the makeline.
 ## If there isn't one, they're stuck: they ask you for it and wait until you bring some.
 func _take_from_makeline(cook: Npc, kind: String) -> void:
@@ -518,7 +652,7 @@ func _take_from_makeline(cook: Npc, kind: String) -> void:
 				_last_ask[kind] = _elapsed
 				_ask_for(cook, kind)
 			# Nothing on the rail for it yet? Put up an urgent ticket.
-			if not closed() and _open_request(kind).is_empty() and requests.size() < max_requests and supply(kind) > 0:
+			if requests_on() and not closed() and _open_request(kind).is_empty() and requests.size() < max_requests and supply(kind) > 0:
 				_add_request(cook, kind, mini(randi_range(2, 4), supply(kind)), request_time * urgent_time_share, false)
 		await _wait(0.5)
 	stuck.erase(cook.display_name)
@@ -559,8 +693,8 @@ func _try_request() -> void:
 	# What's running lowest compared to what they want?
 	var best := ""
 	var short := 0
-	for kind in ["dinner", "bread", "pan"]:
-		var want: int = wanted if kind != "bread" else maxi(2, wanted / 2)
+	for kind in kinds_today():
+		var want: int = wanted if kind == "dinner" or kind == "pan" else maxi(2, wanted / 2)
 		var missing: int = want - makeline[kind]
 		if missing > short and _open_request(kind).is_empty() and supply(kind) > 0:
 			best = kind
@@ -581,8 +715,18 @@ func supply(kind: String) -> int:
 	if kind == "pan":
 		n += pan_pile + dirty_pans_grill
 	else:
-		n += int(pile * (bread_chance if kind == "bread" else 1.0 - bread_chance))
+		n += int((pile + brittany_pile) * _dish_share(kind))
 	return n
+
+
+## Roughly what share of the dishes coming back are this kind (see _random_dish).
+func _dish_share(kind: String) -> float:
+	var bowl := bowl_chance if bowls_on() else 0.0
+	match kind:
+		"bowl": return bowl
+		"bread": return (1.0 - bowl) * bread_chance
+		"dinner": return (1.0 - bowl) * (1.0 - bread_chance)
+	return 0.0
 
 
 func _open_request(kind: String) -> Dictionary:
@@ -669,22 +813,24 @@ func _joel_loop() -> void:
 		joel.walk([JOEL_MAKELINE])
 		await joel.arrived
 		joel.face(Vector3(0, 0, 1))
-		await _take_from_makeline(joel, "pan")
+		if pans_on():
+			await _take_from_makeline(joel, "pan")
 		if game_over:
 			return
-		joel.carry(1, "pan")
+		joel.carry(1 if pans_on() else 0, "pan")
 		joel.walk([JOEL_GRILL])
 		await joel.arrived
 		joel.face(Vector3(0, 0, 1))
 		joel.carry(0)
 		# Cook
 		await _wait(randf_range(cook_time.x, cook_time.y))
-		dirty_pans_grill += 1
+		if pans_on():
+			dirty_pans_grill += 1
 		# Plate it
 		joel.walk([JOEL_MAKELINE])
 		await joel.arrived
 		joel.face(Vector3(0, 0, 1))
-		await _take_from_makeline(joel, "dinner")
+		await _take_from_makeline(joel, _main_dish())
 		if bread:
 			await _take_from_makeline(joel, "bread")
 		if game_over:
@@ -760,16 +906,18 @@ func _chef_loop() -> void:
 			chef_npc.walk([CHEF_MAKELINE])
 			await chef_npc.arrived
 			chef_npc.face(Vector3(0, 0, 1))
-			await _take_from_makeline(chef_npc, "pan")
+			if pans_on():
+				await _take_from_makeline(chef_npc, "pan")
 			chef_npc.walk([CHEF_PASS])
 			await chef_npc.arrived
 			chef_npc.face(Vector3(-1, 0, -0.4))
 			await _wait(randf_range(cook_time.x, cook_time.y))
-			dirty_pans_grill += 1    # Joel takes Chef's pans back too
+			if pans_on():
+				dirty_pans_grill += 1    # Joel takes Chef's pans back too
 			chef_npc.walk([CHEF_MAKELINE])
 			await chef_npc.arrived
 			chef_npc.face(Vector3(0, 0, 1))
-			await _take_from_makeline(chef_npc, "dinner")
+			await _take_from_makeline(chef_npc, _main_dish())
 			if randf() < bread_side_chance:
 				await _take_from_makeline(chef_npc, "bread")
 			chef_npc.say(Dialogue.pick("chef check ok"), 2.0)
@@ -801,6 +949,9 @@ func _check_slammed() -> void:
 func _start_yap() -> void:
 	talking = true
 	_yap_lines = Dialogue.story("sarah story")
+	if Game.has("airpods") and _yap_lines.size() > airpods_lines + 1:
+		# AirPods in: you catch the start and the end
+		_yap_lines = _yap_lines.slice(0, airpods_lines) + [_yap_lines.back()]
 	_yap_i = 0
 	_yap_reply = false
 	_show_yap()
@@ -841,22 +992,25 @@ func _show_yap() -> void:
 
 ## Moves waiting plates onto the dirty counter (one at a time, or all that fit).
 ## Plates always stack on the same kind (white on white, green on green, pans on pans).
-##   pile     = Sarah's plates (and rewashes): stacked at YOUR end, by the sink.
-##   pan_pile = Joel's pans: he doesn't care, they go wherever.
+##   pile          = Sarah's plates (and rewashes): stacked at YOUR end, by the sink.
+##   pan_pile      = Joel's pans: he doesn't care, they go wherever.
+##   brittany_pile = Brittany's plates (day 3+): one per spot, at the FAR end. She doesn't stack.
 func _fill_spots(all := false) -> void:
-	while pile > 0 or pan_pile > 0:
-		if pan_pile > 0 and _place("pan", false):
+	while pile > 0 or pan_pile > 0 or brittany_pile > 0:
+		if pan_pile > 0 and _place("pan", "any"):
 			pan_pile -= 1
-		elif pile > 0 and _place("bread" if randf() < bread_chance else "dinner", true):
+		elif pile > 0 and _place(_random_dish(), "sink"):
 			pile -= 1
+		elif brittany_pile > 0 and _place(_random_dish(), "far"):
+			brittany_pile -= 1
 		else:
 			return   # counter is full; the rest wait in the pile
 		if not all:
 			return
 
 
-func _place(t: String, by_sink: bool) -> bool:
-	var i := _spot_for(t, by_sink)
+func _place(t: String, how: String) -> bool:
+	var i := _spot_for(t, how)
 	if i < 0:
 		return false
 	var stack: Array = _spot_plates[i]
@@ -872,22 +1026,32 @@ func _place(t: String, by_sink: bool) -> bool:
 	return true
 
 
-## Which spot a new plate of type t goes on: an empty spot or a same-kind stack
-## with room. by_sink = the one closest to the sink (Sarah); otherwise any old one (Joel).
+## Which spot a new plate of type t goes on: an empty spot or a same-kind stack with room.
+##   "sink" = the one closest to the sink (Sarah)
+##   "any"  = any old one (Joel)
+##   "far"  = an EMPTY spot at the far end if there is one, she only stacks if she has to (Brittany)
 ## -1 if there's nowhere to put it.
-func _spot_for(t: String, by_sink: bool) -> int:
+func _spot_for(t: String, how: String) -> int:
 	var options := []
+	var empty := []
 	for i in SPOTS.size():
 		var stack: Array = _spot_plates[i]
+		if stack.is_empty():
+			empty.append(i)
 		if stack.is_empty() or (stack.back().type == t and stack.size() < stack_max):
 			options.append(i)
 	if options.is_empty():
 		return -1
-	if not by_sink:
+	if how == "any":
 		return options.pick_random()
+	var target := SARAH_STACK_TARGET
+	if how == "far":
+		target = FAR_TARGET
+		if not empty.is_empty():
+			options = empty
 	var best: int = options[0]
 	for i in options:
-		if SPOTS[i].distance_to(SARAH_STACK_TARGET) < SPOTS[best].distance_to(SARAH_STACK_TARGET):
+		if SPOTS[i].distance_to(target) < SPOTS[best].distance_to(target):
 			best = i
 	return best
 
@@ -947,9 +1111,9 @@ func deliver(plates: Array) -> int:
 
 
 func _build_makeline_stacks() -> void:
-	for t in ["dinner", "bread", "pan"]:
+	for t in ["dinner", "bread", "pan", "bowl"]:
 		var holder := Node3D.new()
-		holder.position = {"dinner": MAKELINE_DINNER, "bread": MAKELINE_BREAD, "pan": MAKELINE_PAN}[t]
+		holder.position = {"dinner": MAKELINE_DINNER, "bread": MAKELINE_BREAD, "pan": MAKELINE_PAN, "bowl": MAKELINE_BOWL}[t]
 		add_child(holder)
 		_stack_nodes[t] = holder
 	_refresh_makeline()
@@ -1195,9 +1359,9 @@ func line_finishing() -> bool:
 ## True when there's nothing left to do: no dishes anywhere (dirty or clean-but-not-put-up),
 ## nobody bringing any, and the cooks are done.
 func kitchen_done() -> bool:
-	return get_tree().get_nodes_in_group("plates").is_empty() and pile == 0 and pan_pile == 0 \
+	return get_tree().get_nodes_in_group("plates").is_empty() and pile == 0 and pan_pile == 0 and brittany_pile == 0 \
 		and dirty_pans_grill == 0 and tickets == 0 and _cooks_busy == 0 and stuck.is_empty() \
-		and sarah.carrying == 0 and joel.carrying == 0
+		and sarah.carrying == 0 and joel.carrying == 0 and (brittany == null or brittany.carrying == 0)
 
 
 ## The shift's over: walked out (stress hit 100) or made it to close.
@@ -1205,6 +1369,7 @@ func _end_shift(walked_out: bool) -> void:
 	if game_over:
 		return
 	game_over = true
+	_walked_out = walked_out
 	smoking = 0.0
 	talking = false
 	_talk_panel.visible = false
@@ -1219,13 +1384,13 @@ func _end_shift(walked_out: bool) -> void:
 			stats.clean_left += 1
 		else:
 			stats.dirty_left += 1
-	stats.dirty_left += pile + pan_pile + dirty_pans_grill
+	stats.dirty_left += pile + pan_pile + brittany_pile + dirty_pans_grill
 	var points := shift_points()
 	var grade := "-" if walked_out else grade_for(points)
 	var pay := 0.0 if walked_out else hourly_wage * 6.0
 	var tips: float = 0.0 if walked_out else tip_out * TIP_SHARE[grade]
 	var wait_mins := "%d:%02d" % [int(stats.wait_total) / 60, int(stats.wait_total) % 60]
-	_over_title.text = Dialogue.pick("walkout") if walked_out else "SHIFT OVER  ·  DAY 1"
+	_over_title.text = Dialogue.pick("walkout") if walked_out else "SHIFT OVER  ·  DAY %d" % day
 	_over_stats.text = "\n".join([
 		("Walked out at %s" if walked_out else "Clocked out at %s") % clock_text(),
 		"Dishes washed: %d" % stats.washed,
@@ -1241,12 +1406,14 @@ func _end_shift(walked_out: bool) -> void:
 	if walked_out:
 		_over_grade.text = "WALKED OUT"
 		_over_grade.add_theme_color_override("font_color", Color(0.9, 0.2, 0.15))
-		_over_pay.text = "Shift failed. No pay.\nPress R to try Day 1 again."
+		_over_pay.text = "Shift failed. No pay.\nPress R to try Day %d again." % day
 	else:
 		_over_grade.text = grade
 		_over_grade.add_theme_color_override("font_color", GRADE_COLOURS[grade])
-		_over_pay.text = "Pay: $%.2f   ·   Tip-out: $%.2f   ·   Request tips: $%.2f   ·   Total: $%.2f\nPress R to work Day 1 again." \
-			% [pay, tips, stats.request_tips, pay + tips + stats.request_tips]
+		var earned: float = pay + tips + stats.request_tips
+		Game.finish_day(earned, grade)   # get paid, on to the next day, saved
+		_over_pay.text = "Pay: $%.2f   ·   Tip-out: $%.2f   ·   Request tips: $%.2f   ·   Total: $%.2f\nYou've got $%.2f.   Press R (or Enter) to head home." \
+			% [pay, tips, stats.request_tips, earned, Game.money]
 	var review := Dialogue.pick("chef review walkout" if walked_out else "chef review " + grade.to_lower())
 	_over_review.text = "CHEF: \"%s\"" % review
 	_over_panel.visible = true
@@ -1392,7 +1559,7 @@ func say_to_you(who: Npc, text: String) -> void:
 	_chef_panel.visible = true
 	_chef_timer = 3.2
 	who.say(text, 3.2)
-	var voice := "chef_talk" if who == chef_npc else "joel_talk"
+	var voice := who.display_name.to_lower() + "_talk"   # chef_talk, joel_talk, sarah_talk, brittany_talk
 	Sfx.play(voice, who.global_position + Vector3.UP * 1.7)
 
 
@@ -1677,7 +1844,7 @@ func _big_label(parent: Node, size: int) -> Label:
 
 
 func _update_hud(delta: float) -> void:
-	_score_label.text = "Plates put up: %d" % score
+	_score_label.text = "DAY %d   ·   Plates put up: %d" % [day, score]
 	var ph := phase()
 	if closed():
 		if line_finishing():
@@ -1700,8 +1867,11 @@ func _update_hud(delta: float) -> void:
 	_machine_label.text += "   ·   Clean racks: %d/3" % (3 - clean_racks.count(null))
 	_machine_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if full else Color.WHITE)
 	_update_rail()
-	var line_text := "Makeline: %d dinner · %d bread · %d pans   ·   Orders cooking: %d" % [makeline.dinner, makeline.bread, makeline.pan, tickets]
-	var names := {"pan": "PANS", "dinner": "PLATES", "bread": "BREAD PLATES"}
+	var line_text := "Makeline: %d dinner · %d bread" % [makeline.dinner, makeline.bread]
+	if pans_on(): line_text += " · %d pans" % makeline.pan
+	if bowls_on(): line_text += " · %d bowls" % makeline.bowl
+	line_text += "   ·   Orders cooking: %d" % tickets
+	var names := {"pan": "PANS", "dinner": "PLATES", "bread": "BREAD PLATES", "bowl": "BOWLS"}
 	for cook in stuck:
 		line_text += "\n%s needs %s!" % [cook, names[stuck[cook]]]
 	_makeline_label.text = line_text

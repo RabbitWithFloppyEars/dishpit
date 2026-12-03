@@ -3,6 +3,7 @@ extends RigidBody3D
 ## A dirty dish. Two types so far, both straight from the real dish pit:
 ##   dinner - big white plate, leftovers from a meal
 ##   bread  - small green scalloped plate, crumbs and a stubborn butter pat
+##   bowl   - blue soup bowl (day 3+), deeper, soup and noodle leftovers
 ## Food on the plate is attached as meshes; spraying wears each piece down
 ## until it breaks loose and becomes a flying Food body. Sauce (grime) rinses off.
 
@@ -12,9 +13,16 @@ const TYPES := {
 	"dinner": {"radius": 0.13, "clean": Color(0.97, 0.97, 0.95), "sides": 40},
 	"bread":  {"radius": 0.085, "clean": Color(0.6, 0.74, 0.46), "sides": 14},
 	"pan":    {"radius": 0.12, "clean": Color(0.32, 0.32, 0.34), "sides": 28},
+	"bowl":   {"radius": 0.085, "clean": Color(0.55, 0.72, 0.88), "sides": 24, "height": 0.055, "bottom": 0.55},
 }
 const DIRTY_TINT := Color(0.55, 0.42, 0.3)
 const THICK := 0.02
+
+const BOWL_MEALS := [
+	["Ramen dregs", ["noodle", "noodle", "egg", "lettuce"]],
+	["Chili, mostly crust now", ["crust", "crust", "rice", "pea"]],
+	["Soup of the day (night)", ["noodle", "pea", "lettuce", "rice"]],
+]
 
 const DINNER_MEALS := [
 	["Spaghetti carnage", ["noodle", "noodle", "noodle", "pea"]],
@@ -57,8 +65,8 @@ func setup(t: String) -> void:
 	mat.roughness = 0.22
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
-	mesh.bottom_radius = radius * 0.72
-	mesh.height = THICK
+	mesh.bottom_radius = radius * TYPES[t].get("bottom", 0.72)
+	mesh.height = height()
 	mesh.radial_segments = TYPES[t].sides
 	mesh.material = mat
 	var mi := MeshInstance3D.new()
@@ -77,7 +85,7 @@ func setup(t: String) -> void:
 	var cs := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
-	shape.height = THICK
+	shape.height = height()
 	cs.shape = shape
 	add_child(cs)
 
@@ -105,6 +113,11 @@ func setup(t: String) -> void:
 			_add_chunk("butter", 0.35)
 		for i in randi_range(3, 8):
 			_add_chunk("crumb", 0.7)
+	elif t == "bowl":
+		var meal: Array = BOWL_MEALS.pick_random()
+		meal_name = meal[0]
+		for i in randi_range(4, 7):
+			_add_chunk(meal[1].pick_random(), 0.55)
 	else:
 		var meal: Array = DINNER_MEALS.pick_random()
 		meal_name = meal[0]
@@ -113,12 +126,17 @@ func setup(t: String) -> void:
 	_update_colour()
 
 
+## How tall this dish is (bowls are deeper than plates).
+func height() -> float:
+	return TYPES[type].get("height", THICK)
+
+
 func _add_chunk(k: String, spread: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Food.make_mesh(k)
 	var a := randf() * TAU
 	var r := sqrt(randf()) * radius * spread
-	mi.position = Vector3(cos(a) * r, THICK * 0.5 + Food.half_height(k), sin(a) * r)
+	mi.position = Vector3(cos(a) * r, height() * 0.5 + Food.half_height(k), sin(a) * r)
 	mi.rotation.y = randf() * TAU
 	mi.set_meta("kind", k)
 	mi.set_meta("hp", Food.KINDS[k][2] * randf_range(0.8, 1.2))

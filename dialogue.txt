@@ -33,6 +33,16 @@ Get back to work.
 Hey! Good to have you tonight.
 Big night, buddy. Keep the plates coming and we're golden.
 
+# Start of shift on a specific day. (After day 3 he uses [chef start] above.)
+[chef start day 1]
+First night, huh? Easy one. Rack 'em, spray 'em, run 'em, put 'em up on the makeline. Plates only tonight.
+
+[chef start day 2]
+Pans tonight too, buddy. And when we need something, it goes on the rail up top.
+
+[chef start day 3]
+Soup special tonight, so bowls are back. Oh, and Brittany's on.
+
 # Calling a new ticket
 [chef ordering]
 Ordering! Two burgers, one salmon!
@@ -74,6 +84,10 @@ Pans when you can, my friend. I'm stuck.
 [chef ask dinner]
 Hey buddy, I'm out of plates! Need a few up here.
 Plates when you get a chance! Food's dying in the window.
+
+# Ask for bowls (day 3+)
+[chef ask bowl]
+Out of bowls! Soup's getting cold, buddy.
 
 # Ask for bread plates
 [chef ask bread]
@@ -120,6 +134,9 @@ Need {n} plates when you can!
 
 [chef request bread]
 {n} bread plates when you get a sec!
+
+[chef request bowl]
+{n} bowls for the soup, when you can!
 
 [chef request pan]
 Could use {n} pans, my friend.
@@ -191,6 +208,9 @@ Yo, {n} plates, homie.
 [joel request bread]
 {n} bread plates, bro.
 
+[joel request bowl]
+Need {n} bowls, bro.
+
 [joel request pan]
 Homie, I need like {n} pans.
 
@@ -213,6 +233,10 @@ Pans, homie. I got nothing to cook in.
 Yo, I need plates, homie!
 No plates up here, bro.
 
+# Ask for bowls (day 3+)
+[joel ask bowl]
+Bowls, homie. Soup's just sittin' here.
+
 # Ask for bread plates
 [joel ask bread]
 Need bread plates, homie.
@@ -234,6 +258,10 @@ Homie, where you been? Makeline's dry.
 # Dropping off plates / when you press E on her
 [sarah catchphrase]
 omg
+
+# Day 3, her first drop-off: the story beat
+[sarah brittany warning]
+omg. Brittany's working tonight. Do NOT talk to her.
 
 # Her speech bubble while she's telling a story (mixed with her catchphrase)
 [sarah filler]
@@ -330,3 +358,25 @@ Your hands are shaking... one slipped!
 # Game over screen, first line (the stats are added underneath)
 [walkout]
 You threw your apron in the dumpster and walked out.
+
+# ---------------------------------------------------------------------
+#  BRITTANY  -  the other server (day 3+). Doesn't stack. Uses the far end.
+# ---------------------------------------------------------------------
+
+# Dropping off plates
+[brittany catchphrase]
+like, whatever
+
+# ---------------------------------------------------------------------
+#  BETWEEN SHIFTS  -  what's coming up, on the apartment screen
+# ---------------------------------------------------------------------
+
+[day preview 2]
+Tomorrow: pans start coming back, and the cooks put requests up on the rail.
+
+[day preview 3]
+Tomorrow: soup special (bowls!), and Brittany's working.
+
+[day preview later]
+Tomorrow: same kitchen, a little busier.
+

@@ -284,9 +284,48 @@ Each milestone should leave the game playable. Test headless as described in CLA
   > - With no `heartbeat` sound file yet, you'll only notice the muffle. Drop a heartbeat loop in sounds/.
   > - The muffle covers everything, menus included, once menus exist (milestone 6). It might need its
   >   own audio bus then.
-- [ ] **5. Days and money**
+- [x] **5. Days and money**
   Day counter, pay + tips, between-shift screen with upgrades from section 8 (start with 4),
   save/continue. Days 1–3 content (plates → pans → bowls + Brittany).
+
+  > **Done.** What I built:
+  > - **Days**: "DAY 3" top left. Day 1 is plates only and slower (55% as busy): no pans, no tickets.
+  >   Day 2 adds pans and requests (80% busy). Day 3 adds **bowls** and **Brittany** (full busy). Every day
+  >   after that is 5% busier in the quiet parts of the night. Chef has a start-of-shift line for days 1–3.
+  > - **Bowls**: a new blue, deeper dish with soup and noodle leftovers. Sarah and Brittany bring them
+  >   back, and soup orders (30%) go out in a bowl instead of a dinner plate. They have their own makeline
+  >   stack, can be requested, and cooks get stuck without them. They go in the rack like plates.
+  > - **Brittany** (day 3+): the other server, blonde ponytail. She **doesn't stack**: one plate per spot,
+  >   dumped at the **far end** of the counter (she only stacks if there's no empty spot). With two servers
+  >   they split the tables, so each makes fewer trips. Day 3's story beat: Sarah's first drop-off is
+  >   "omg. Brittany's working tonight. Do NOT talk to her."
+  > - **Money**: finishing a shift pays you (hourly + tip-out + request tips) into your savings.
+  >   Walking out pays nothing and you redo the day.
+  > - **Apartment screen** (after each finished shift): your money, tomorrow's preview, the upgrade shop,
+  >   "Go to work: Day N", and "Start over from Day 1" (asks twice).
+  > - **4 upgrades**: rubber gloves $40 (¼ the splashes), non-slip shoes $75 (25% faster walking),
+  >   better sprayer head $110 (food comes off 1.6× faster, 1.35× wider), AirPods $140 (Sarah's stories
+  >   are just the first line and the last). Prices are in `game.gd`; strengths are on Player/Main
+  >   under "Upgrades".
+  > - **Save/continue**: saved to `user://save.cfg` after every shift and every purchase, and loaded when
+  >   the game starts, so you pick up on the day you're on.
+  > - **Force Day** setting on Main (Days group) so you can test day 2 or 3 without playing through.
+  > - New dialogue: `[chef start day 1/2/3]`, `[chef ask bowl]`, `[chef request bowl]`, `[joel ask bowl]`,
+  >   `[joel request bowl]`, `[sarah brittany warning]`, `[brittany catchphrase]`, `[day preview 2/3/later]`.
+  >   New sounds: `buy`, `sarah_talk`, `brittany_talk`.
+  >
+  > **Try by hand:**
+  > - Your first run starts at day 1 now (plates only, calmer). Finish it and check the apartment screen
+  >   and the shop.
+  > - Quit at the apartment and restart Godot: it should continue at the next day.
+  > - Day 3 (Force Day = 3): watch where Brittany leaves her plates vs Sarah. Wash some bowls.
+  >
+  > **Still rough / for later:**
+  > - There's no title screen yet, so the game boots straight into your saved day (milestone 6).
+  > - Joel only smokes after pan runs, so on day 1 (no pans) he never takes a smoke break.
+  > - Brittany has no conversations or story yet beyond Sarah's warning. More of that comes with the
+  >   story days (milestone 9).
+  > - Prices are first guesses: about one upgrade per good shift.
 - [ ] **6. Title, pause, settings**
   Title screen, pause menu, settings from section 10 (no rebinding yet), day intro cards.
 - [ ] **7. Rack types and new dishes**
